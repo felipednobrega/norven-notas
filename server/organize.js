@@ -24,6 +24,23 @@ export function validParent(books,id,parent){
 }
 export const parents='SELECT b.id,f.parent_id FROM notebooks b LEFT JOIN folders f ON f.book_id=b.id'
 export const history='SELECT id,title,content,kind,saved_at FROM revisions WHERE note_id=? ORDER BY saved_at DESC,rowid DESC LIMIT 10'
+
+// Only the adapters' fixed column lists may be passed here.
+export function syncInsert(table,cols){
+  const values=' INTO '+table+'('+cols.join(',')+') VALUES('+cols.map(()=>'?').join(',')+')'
+  const timed=cols.includes('updated_at')
+  if(!timed && table!=='notebooks')return 'INSERT OR IGNORE'+values
+  const update=cols.filter(c=>c!=='id'&&c!=='created_at').map(c=>c+'=excluded.'+c).join(',')
+  return 'INSERT'+values+' ON CONFLICT(id) DO UPDATE SET '+update+
+    (timed?' WHERE excluded.updated_at>='+table+'.updated_at':'')
+}
+
+export function keepVersion(before,incoming){
+  if(!before||before.title===incoming.title&&before.content===incoming.content&&before.kind===incoming.kind)return
+  const old=before.updated_at>incoming.updated_at?incoming:before
+  return ['INSERT OR IGNORE INTO revisions VALUES(?,?,?,?,?,?)',
+    ['sync-'+old.id+'-'+old.updated_at,old.id,old.title,old.content,old.kind,old.updated_at]]
+}
 export function edits(note,patch,uuid){
   const ops=[]
   if('pinned' in patch)ops.push([patch.pinned?'INSERT OR IGNORE INTO pins VALUES(?)':'DELETE FROM pins WHERE note_id=?',[note.id]])

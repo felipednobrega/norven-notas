@@ -20,6 +20,47 @@ source=source.replace("from './startup.js'","from '"+new URL('../src/mobile/star
 globalThis.__eloNativeNotificationsMock={async syncReminderNotifications(){return{enabled:false};}};
 const storage=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const api=storage.mobileApi,post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
+test('mobile alterna contas com bancos e mídias independentes, inclusive para o mesmo ID',async()=>{
+ const a=crypto.randomUUID(),b=crypto.randomUUID()
+ const original=globalThis.__eloNativeMock.SQLiteConnection
+ const databases=new Map()
+ const adapter=source.replace('const {CapacitorSQLite,SQLiteConnection}=globalThis.__eloNativeMock;',`
+ const CapacitorSQLite={}, SQLiteConnection=class{
+   async checkConnectionsConsistency(){}
+   async isConnection(){return {result:false}}
+   async closeConnection(){}
+   async createConnection(name){
+     if(!globalThis.testDBs.has(name))globalThis.testDBs.set(name,new globalThis.TestDB(':memory:'))
+     const sql=globalThis.testDBs.get(name)
+     return {open(){},execute:s=>sql.exec(s),query:(s,v=[])=>({values:sql.prepare(s).all(...v)}),
+       run:(s,v)=>({changes:sql.prepare(s).run(...v)}),beginTransaction:()=>sql.exec('BEGIN'),
+       commitTransaction:()=>sql.exec('COMMIT'),rollbackTransaction:()=>sql.exec('ROLLBACK')}
+   }
+ };`)
+ globalThis.testDBs=databases;globalThis.TestDB=DatabaseSync
+ try{
+  const m=await import('data:text/javascript;base64,'+Buffer.from(adapter).toString('base64'))
+  for(const id of [a,b]){
+    await m.selectMobileSpace(id)
+    assert.equal(await m.mobileMediaUrl('same'),'')
+    await m.persistMobileMedia('same',{base64:btoa(id)})
+    assert.equal((await m.mobileApi('/notes')).total,0)
+    await m.mobileApi('/notes',{method:'POST',body:{notebook_id:'personal',title:id}})
+    await m.mobileApi('/cloud-state',{method:'POST',body:{owner:id}})
+  }
+  await assert.rejects(m.mobileApi('/cloud-state',{method:'POST',body:{owner:a}}))
+  await m.selectMobileSpace(a)
+  assert.equal((await m.mobileApi('/notes')).notes[0].title,a)
+  assert.equal((await m.mobileApi('/cloud-state')).owner,a)
+  assert.equal(await m.mobileMediaUrl('same'),'native:accounts/'+a+'/media/same')
+  assert.equal(atob(files.get('accounts/'+b+'/media/same')),b)
+  assert.equal(databases.size,2)
+ }finally{
+  for(const db of databases.values())db.close()
+  delete globalThis.testDBs;delete globalThis.TestDB
+  globalThis.__eloNativeMock.SQLiteConnection=original
+ }
+})
 test('native adapter core: SQLite, local notes, TXT dedup, sync authorization, selective saving, backup',async()=>{
  await storage.initMobileStorage();let state=await api('/state');assert.equal(state.notebooks.length,4);
  const note=await post('/notes',{notebook_id:'personal',title:'Inspiração',content:'Ação offline',tags:['pesquisa']});
@@ -105,6 +146,57 @@ test('an existing database without a schema revision upgrades without losing not
  assert.deepEqual(await upgraded.mobileApi('/profile'),profile);
  assert.equal((await upgraded.mobileApi('/storage')).integrity,'ok');
 });
+
+test('Android -> desktop -> Android: photo, concurrent offline edits, notes, removal and isolation',async t=>{
+ const {openDatabase}=await import('../server/database.js')
+ const {mergeSnapshot,snapshot}=await import('../server/portable.js')
+ const {baseline,reconcile,pull}=await import('../src/cloud/shared.js')
+ const {extras}=await import('../server/organize.js')
+ const {profileSchema}=await import('../src/profile/model.js')
+ const {reminderSchema}=await import('../src/reminders/model.js')
+ const fs=await import('node:fs')
+ const dir=fs.mkdtempSync((await import('node:path')).join((await import('node:os')).tmpdir(),'norven-'))
+ const db=openDatabase(':memory:')
+ t.after(()=>{db.close();fs.rmSync(dir,{recursive:true,force:true})})
+ db.exec(extras+profileSchema+reminderSchema+'CREATE TABLE attachments(id TEXT PRIMARY KEY,note_id TEXT,name TEXT,mime TEXT,size INTEGER,created_at INTEGER);CREATE TABLE note_messages(note_id TEXT,message_id TEXT,PRIMARY KEY(note_id,message_id));CREATE TABLE dismissed_messages(message_id TEXT PRIMARY KEY);')
+ assert.equal(snapshot(db,dir).tables.notes.length,0)
+ const owner=crypto.randomUUID()
+ await post('/cloud-state',{owner})
+ const photo='data:image/png;base64,YWJj'
+ await api('/profile',{method:'PATCH',body:{photo}})
+ const first=await api('/backup')
+ mergeSnapshot(db,dir,first)
+ const desktop=snapshot(db,dir)
+ assert.equal(desktop.tables.user_profile[0].photo,photo)
+ assert.equal(desktop.tables.notes.length,first.tables.notes.length)
+ const base=await baseline(first.tables)
+ const p=desktop.tables.user_profile[0]
+ p.nickname='Notebook'
+ p.updated_at+=5000
+ const note=desktop.tables.notes[0]
+ note.title='Revisada'
+ note.updated_at+=5000
+ const next='data:image/jpeg;base64,YWJk'
+ await api('/profile',{method:'PATCH',body:{photo:next}})
+ const phone=await api('/backup')
+ await reconcile(phone.tables,desktop.tables,base)
+ await assert.rejects(post('/backup/merge',{...desktop,owner:'wrong'}))
+ await post('/backup/merge',{...desktop,owner})
+ const synced=await api('/backup')
+ assert.equal(synced.tables.user_profile[0].photo,next)
+ assert.equal(synced.tables.user_profile[0].nickname,'Notebook')
+ assert.equal(synced.tables.notes.find(x=>x.id===note.id).title,'Revisada')
+ assert.ok(synced.tables.revisions.some(v=>v.note_id===note.id))
+ mergeSnapshot(db,dir,synced)
+ assert.equal(snapshot(db,dir).tables.user_profile[0].photo,next)
+ const prior=await baseline(synced.tables)
+ synced.tables.user_profile[0].photo=null
+ synced.tables.user_profile[0].updated_at++
+ await reconcile(snapshot(db,dir).tables,synced.tables,prior)
+ mergeSnapshot(db,dir,synced)
+ assert.equal(snapshot(db,dir).tables.user_profile[0].photo,null)
+ await assert.rejects(pull({download:()=>new Blob([JSON.stringify({...first,owner:'wrong'})])},{revision:'1'},owner,api,()=>first,base),/workspace/)
+})
 
 test('startup with 10,000 attachments avoids scanning files and re-running schema; files load on demand',async()=>{
  const note=sql.prepare('SELECT id FROM notes LIMIT 1').get();

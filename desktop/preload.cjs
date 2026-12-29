@@ -2,7 +2,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 const closeHandlers = new Set();
 ipcRenderer.on('prepare-close', async () => { try { for(const handler of closeHandlers) await handler(); ipcRenderer.send('close-ready',true); } catch { ipcRenderer.send('close-ready',false); } });
 contextBridge.exposeInMainWorld('eloDesktop', {
-  accountStorage: (action,value) => ipcRenderer.invoke('account-storage',action,value),
+  selectSpace: (scope,notify=false) => ipcRenderer.invoke('select-space',scope,notify),
+  accountStorage: (action,value,key) => ipcRenderer.invoke('account-storage',action,value,key),
+  onAuthUrl: handler => {
+    const listen=(_,url)=>handler(url);
+    ipcRenderer.on('auth-url',listen);
+    ipcRenderer.send('auth-ready');
+    return ()=>ipcRenderer.removeListener('auth-url',listen);
+  },
   theme: ipcRenderer.sendSync('get-theme') === 'light' ? 'light' : 'dark',
   density: ipcRenderer.sendSync('get-density'),
   setDensity: value => ipcRenderer.invoke('set-density',value),

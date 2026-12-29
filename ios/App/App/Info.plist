@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleURLTypes</key>
+  <array><dict><key>CFBundleURLSchemes</key><array><string>com.elo.notas</string></array></dict></array>
   <key>NSMicrophoneUsageDescription</key>
   <string>Gravar um áudio quando você tocar em Gravar áudio na nota.</string>
   <key>CAPACITOR_DEBUG</key>

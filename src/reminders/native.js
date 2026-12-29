@@ -16,6 +16,13 @@ function notificationId(id, at) {
   return ((value >>> 0) % 2147483646) + 1;
 }
 let queue = Promise.resolve();
+export async function clearAccountNotifications(){
+  await queue.catch(()=>{})
+  const pending=await local.getPending()
+  const notifications=pending.notifications.filter(n=>n.extra?.eloReminderId).map(n=>({id:n.id}))
+  if(notifications.length)await local.cancel({notifications})
+  await local.removeAllDeliveredNotifications()
+}
 export function syncReminderNotifications(
   reminders,
   { requestPermission = false } = {},

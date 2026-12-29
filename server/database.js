@@ -3,7 +3,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export function openDatabase(filename, { seed = true } = {}) {
+export function openDatabase(filename, { seed = true, samples = true } = {}) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true });
   const db = new DatabaseSync(filename);
   db.exec(`
@@ -57,7 +57,7 @@ export function openDatabase(filename, { seed = true } = {}) {
       INSERT INTO messages_fts(rowid,body,sender) VALUES(new.rowid,new.body,new.sender); END;
     PRAGMA user_version = 1;
   `);
-  if (seed && !db.prepare('SELECT id FROM notebooks LIMIT 1').get()) seedDatabase(db);
+  if (seed && !db.prepare('SELECT id FROM notebooks LIMIT 1').get()) seedDatabase(db,samples);
   return db;
 }
 
@@ -148,12 +148,19 @@ export function parseWhatsAppText(text, { chatId, dateOrder = 'dmy' }) {
   });
 }
 
-function seedDatabase(db) {
+function seedDatabase(db,samples) {
   const now = Date.now();
   for (const [id, name, color] of [['personal', 'Pessoal', 'purple'], ['work', 'Trabalho', 'blue'], ['ideas', 'Ideias & inspirações', 'amber'], ['learning', 'Estudos', 'green']]) {
     db.prepare('INSERT INTO notebooks VALUES(?,?,?,?)').run(id, name, color, now);
   }
-  const notes = [
+  if(!samples)return;
+  const notes = exampleNotes();
+  notes.forEach((note, i) => {
+    const created = createNote(db, note);
+    db.prepare('UPDATE notes SET updated_at=? WHERE id=?').run(now - i * 3600000, created.id);
+  });
+}
+function exampleNotes(){return [
     { notebook_id: 'ideas', title: 'Pequenas ideias, grandes começos', content: 'Um lugar para guardar aquelas ideias que aparecem no meio do dia. Sem filtro, sem pressa. Só deixar fluir.\n\nE se a próxima grande ideia já estiver nas suas conversas?', tags: ['inspiração', 'ideias'], color: 'purple', favorite: true },
     { notebook_id: 'work', title: 'Um plano para tirar do papel', kind: 'checklist', content: JSON.stringify([{text:'Definir o objetivo do projeto',done:true},{text:'Reunir referências e inspirações',done:true},{text:'Organizar as primeiras entregas',done:false},{text:'Reservar tempo para criar',done:false}]), tags: ['planejamento'], color: 'white', favorite: true },
     { notebook_id: 'personal', title: 'Mais espaço para o que importa', content: 'Menos abas abertas. Mais ideias no lugar certo.\n\nAnotar é abrir espaço na cabeça para viver o resto.', tags: ['vida', 'reflexões'], color: 'peach' },
@@ -161,8 +168,5 @@ function seedDatabase(db) {
     { notebook_id: 'ideas', title: 'Um respiro entre as ideias', content: 'Sair para caminhar. Observar as cores. Encontrar inspiração nas coisas mais simples.\n\nCriatividade também é saber fazer uma pausa.', tags: ['criatividade'], color: 'landscape' },
     { notebook_id: 'personal', title: 'Sua próxima ideia começa aqui', content: 'Pode ser uma frase, uma lista, um plano ou só um pensamento solto. Esse espaço é seu.\n\nDica: conecte o WhatsApp para trazer suas conversas para cá.', tags: ['bem-vindo'], color: 'yellow' },
   ];
-  notes.forEach((note, i) => {
-    const created = createNote(db, note);
-    db.prepare('UPDATE notes SET updated_at=? WHERE id=?').run(now - i * 3600000, created.id);
-  });
 }
+export function isSample(row){return row.updated_at<=row.created_at && exampleNotes().some(n=>row.title===n.title && row.content===n.content)}

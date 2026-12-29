@@ -7,11 +7,12 @@ import { randomUUID } from 'node:crypto';
 
 const root = resolve('.');
 const data = resolve('test-results', 'integration-' + randomUUID());
+const token=randomUUID()
 mkdirSync(data, { recursive: true });
 let child, base;
 function start() {
   return new Promise((resolveStart, reject) => {
-    child = spawn(process.execPath, ['server/index.js', '--production'], { cwd: root, env: { ...process.env, PORT: '0', ELO_DATA_DIR: data }, windowsHide: true, stdio: ['ignore','pipe','pipe'] });
+    child = spawn(process.execPath, ['server/index.js', '--production'], { cwd: root, env: { ...process.env, PORT: '0', ELO_DATA_DIR: data,ELO_SHUTDOWN_TOKEN:token }, windowsHide: true, stdio: ['ignore','pipe','pipe'] });
     let out = '', errors = '';
     const timer = setTimeout(() => reject(new Error('Timeout iniciando backend: ' + errors)), 15000);
     child.stdout.on('data', bytes => { out += bytes; const m = out.match(/ELO_READY:(\d+)/); if (m) { clearTimeout(timer); base = 'http://127.0.0.1:' + m[1]; resolveStart(); } });
@@ -93,4 +94,36 @@ test('Fluxo completo offline: notas, importação, seleção, anexos, backup e r
     const r = await fetch(base + '/api/notes', { method: 'POST', headers: { Origin: 'https://site-externo.example', 'Content-Type': 'application/json' }, body: JSON.stringify({ notebook_id: notebook, title: 'Não criar' }) });
     assert.equal(r.status, 403);
   });
+  await t.test('troca de conta preserva banco legado e isola anexos, rascunhos, perfil e proprietário',async()=>{
+    const a=randomUUID(),b=randomUUID()
+    const select=async scope=>{
+      const result=await request('/api/select-space',{scope,token})
+      assert.equal(result.response.status,200)
+      return result.value
+    }
+    assert.equal((await request('/api/select-space',{scope:a})).response.status,403)
+    assert.equal((await request('/api/select-space',{scope:'../',token})).response.status,400)
+    assert.equal((await request('/api/local-content')).value.exists,true)
+    await request('/api/cloud-state',{owner:a,dirty:true,revision:'A'})
+    await request('/api/drafts/personal',{text:'A'})
+    await request('/api/profile',{name:'A'},'PATCH')
+    assert.deepEqual(await select(b),{})
+    assert.equal((await request('/api/cloud-state',{owner:a})).response.status,409)
+    assert.equal((await request('/api/media/'+attachmentId)).response.status,404)
+    assert.equal((await request('/api/notes/'+chatNoteId)).response.status,404)
+    assert.deepEqual((await request('/api/drafts/personal')).value,{})
+    assert.equal((await request('/api/storage')).value.messages,0)
+    assert.notEqual((await request('/api/profile')).value.name,'A')
+    await request('/api/cloud-state',{owner:b,revision:'B'})
+    await request('/api/drafts/personal',{text:'B'})
+    await request('/api/profile',{name:'B'},'PATCH')
+    assert.deepEqual(await select(''),{owner:a,dirty:true,revision:'A'})
+    assert.equal((await request('/api/drafts/personal')).value.text,'A')
+    assert.equal((await request('/api/profile')).value.name,'A')
+    assert.equal((await request('/api/media/'+attachmentId)).value,'Anexo local para teste')
+    await stop();await start()
+    assert.deepEqual(await select(b),{owner:b,revision:'B'})
+    assert.equal((await request('/api/drafts/personal')).value.text,'B')
+    assert.equal((await request('/api/profile')).value.name,'B')
+  })
 });

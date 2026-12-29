@@ -1765,7 +1765,7 @@ function App() {
             <small role="status">{startupPhase}</small>
           </>
         )}
-        <small>Nórven 1.6.1 · Armazenamento neste aparelho</small>
+        <small>Nórven 1.6.5 · Armazenamento neste aparelho</small>
       </div>
     );
   let title =
@@ -2322,7 +2322,7 @@ function App() {
                   </p>
                 </div>
                 <p className="fine">
-                  Nórven 1.6.1 ·{" "}
+                  Nórven 1.6.5 ·{" "}
                   {isMobile
                     ? Capacitor.getPlatform()
                     : window.eloDesktop

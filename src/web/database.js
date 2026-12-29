@@ -3,19 +3,20 @@ import wasm from "sql.js/dist/sql-wasm.wasm?url";
 
 // Never send user data to the hosting service. Commit the SQLite snapshot
 // and new media in one IndexedDB transaction, checking for concurrent writes.
-function openStore() {
+function openStore(name) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("norven-web", 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("local");
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-export async function openWebDatabase() {
-  const [SQL, store] = await Promise.all([init({ locateFile: () => wasm }), openStore()]);
+export async function openWebDatabase(space='') {
+  const name=space?'norven-web-'+space:'norven-web'
+  const [SQL, store] = await Promise.all([init({ locateFile: () => wasm }), openStore(name)]);
   const pending = new Map();
-  const channel = typeof BroadcastChannel === "function" && new BroadcastChannel("norven-web");
+  const channel = typeof BroadcastChannel === "function" && new BroadcastChannel(name);
   if (channel) channel.onmessage = () => window.dispatchEvent(new Event("elo-data-changed"));
   let db, version, dirty = false;
   function read(key) {

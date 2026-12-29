@@ -1,4 +1,4 @@
-import {extras,extraColumns,validParent,parents,history,edits} from '../../server/organize.js';
+import {syncInsert,keepVersion,extras,extraColumns,validParent,parents,history,edits} from '../../server/organize.js';
 import {createReminderStore,reminderSchema,reminderColumns,validateReminder,mapReminder} from '../reminders/model.js';
 import {profileSchema,profileColumns,validateProfile,emptyProfile} from '../profile/model.js';
 import { Capacitor } from '@capacitor/core';
@@ -9,6 +9,9 @@ import {startupStep,errorMessage} from './startup.js';
 const web = import.meta.env?.MODE === 'web';
 let mediaFiles = Filesystem;
 let connection, opening, tail = Promise.resolve();
+let sqlite,space=''
+const databaseName=()=>space?'elo_'+space.replaceAll('-',''):'elo'
+const mediaPath=id=>(space?'accounts/'+space+'/':'')+'media/'+id
 let whatsappStatus={status:'disconnected',qr:null,error:null,job:null};
 window.addEventListener('elo-whatsapp',event=>{whatsappStatus=event.detail;});
 const mediaUris = new Map();
@@ -52,13 +55,14 @@ export async function initMobileStorage() {
   opening = (async () => {
     if (web) {
       const {openWebDatabase}=await import('../web/database.js');
-      connection=await openWebDatabase();
+      connection=await openWebDatabase(space);
       mediaFiles=connection.files;
     } else {
     if (!Capacitor.isNativePlatform()) throw new Error('O armazenamento móvel requer o aplicativo Android ou iOS.');
-    const sqlite = new SQLiteConnection(CapacitorSQLite);
+    sqlite = new SQLiteConnection(CapacitorSQLite);
     await startupStep('Verificando o armazenamento local',()=>sqlite.checkConnectionsConsistency());
-    connection = await startupStep('Conectando ao banco de notas',async()=>(await sqlite.isConnection('elo', false)).result ? sqlite.retrieveConnection('elo', false) : sqlite.createConnection('elo', false, 'no-encryption', 1, false));
+    const name=databaseName()
+    connection = await startupStep('Conectando ao banco de notas',async()=>(await sqlite.isConnection(name, false)).result ? sqlite.retrieveConnection(name, false) : sqlite.createConnection(name, false, 'no-encryption', 1, false));
     await startupStep('Abrindo suas notas',()=>connection.open());
     }
     // Android execSQL rejects statements that return rows, including these PRAGMAs.
@@ -88,20 +92,41 @@ export async function initMobileStorage() {
   });
   return opening;
 }
+export function selectMobileSpace(next) {
+  if(typeof next!=='string'||(next!==''&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(next)))throw Error('Conta inválida')
+  // Serialize switches with local reads and writes. No old media URI can be reused.
+  tail=tail.catch(()=>{}).then(async()=>{
+    if(next!==space){
+      await Promise.allSettled([...mediaLookups.values()])
+      if(opening)await opening
+      if(connection){
+        if(web)await connection.close()
+        else await sqlite.closeConnection(databaseName(),false)
+      }
+      if(web)for(const url of mediaUris.values())URL.revokeObjectURL(url)
+      mediaUris.clear();mediaLookups.clear()
+      connection=opening=undefined
+      space=next
+      whatsappStatus={status:'disconnected',qr:null,error:null,job:null}
+    }
+    await initMobileStorage()
+  })
+  return tail
+}
 export async function getMobileDb() { await initMobileStorage(); return connection; }
 export async function mobileMediaUrl(id) {
   if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id))return '';
   if(mediaUris.has(id))return mediaUris.get(id);
   if(mediaLookups.has(id))return mediaLookups.get(id);
-  const lookup=(async()=>{try{await mediaFiles.stat({directory:Directory.Data,path:'media/'+id});const file=await mediaFiles.getUri({directory:Directory.Data,path:'media/'+id});const url=Capacitor.convertFileSrc(file.uri);mediaUris.set(id,url);return url;}catch{return '';}finally{mediaLookups.delete(id);}})();
+  const lookup=(async()=>{try{await mediaFiles.stat({directory:Directory.Data,path:mediaPath(id)});const file=await mediaFiles.getUri({directory:Directory.Data,path:mediaPath(id)});const url=Capacitor.convertFileSrc(file.uri);mediaUris.set(id,url);return url;}catch{return '';}finally{mediaLookups.delete(id);}})();
   mediaLookups.set(id,lookup);return lookup;
 }
 export async function persistMobileMedia(id, {base64}) {
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) fail('Identificador de anexo inválido.');
   const data = base64?.replace(/^data:[^,]+,/, '');
   if (!text(data, 28 * 1024 * 1024) || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) fail('Anexo inválido ou maior que 20 MB.');
-  await mediaFiles.writeFile({directory:Directory.Data,path:'media/'+id,data,recursive:true});
-  const uri = await mediaFiles.getUri({directory:Directory.Data,path:'media/'+id});
+  await mediaFiles.writeFile({directory:Directory.Data,path:mediaPath(id),data,recursive:true});
+  const uri = await mediaFiles.getUri({directory:Directory.Data,path:mediaPath(id)});
   mediaUris.set(id,Capacitor.convertFileSrc(uri.uri));
   return id;
 }
@@ -132,6 +157,12 @@ export async function mobileApi(path, options = {}) {
   }).then(result=>{if(web && options.method && options.method!=='GET' && path!=='/cloud-state'&&!path.startsWith('/drafts/'))changed();return result;});
 }
 async function route(p,params,method,b,raw) {
+  if(p==='/local-content'){
+    if(space)return {exists:false}
+    for(const t of ['notes','messages','attachments','user_profile','reminders','local_drafts'])
+      if(await one('SELECT 1 FROM '+t+' LIMIT 1'))return {exists:true}
+    return {exists:false}
+  }
   if(p.startsWith('/drafts/')){
     const key=p.slice(8)
     if(method==='GET')return JSON.parse((await one('SELECT body FROM local_drafts WHERE book_id=?',[key]))?.body||'{}')
@@ -144,7 +175,7 @@ async function route(p,params,method,b,raw) {
     const key='norven_cloud';
     const current=JSON.parse((await one('SELECT value FROM settings WHERE key=?',[key]))?.value||'{}');
     if(method==='GET')return current;
-    if(!b.owner || (current.owner && current.owner!==b.owner))fail('Conta diferente da conta local.');
+    if(!b.owner || (space && space!==b.owner) || (current.owner && current.owner!==b.owner))fail('Conta diferente da conta local.');
     await run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',[key,JSON.stringify(b)]);
     return b;
   }
@@ -227,7 +258,7 @@ async function route(p,params,method,b,raw) {
     if(sub==='attachments'&&method==='POST'){
       const files=raw instanceof FormData?raw.getAll('files'):[];if(!files.length||files.length>10)fail('Selecione até 10 arquivos.');
       for(const file of files)if(file.size>20*1024*1024||!/^(image\/(jpeg|png|webp|gif|avif|heic)|audio\/[\w.+-]+|video\/[\w.+-]+|application\/pdf|text\/plain)$/.test(file.type))fail('Use imagens, áudio, vídeo, PDF ou texto de até 20 MB por arquivo no celular.');
-      const created=[];try{for(const file of files){const aid=uuid();await persistMobileMedia(aid,{base64:await fileBase64(file)});created.push({aid,file});}await atomic(async()=>{for(const {aid,file}of created)await run('INSERT INTO attachments VALUES(?,?,?,?,?,?)',[aid,id,file.name.slice(0,250),file.type,file.size,now()]);await run('UPDATE notes SET updated_at=? WHERE id=?',[now(),id]);});}catch(error){for(const {aid}of created){try{await mediaFiles.deleteFile({directory:Directory.Data,path:'media/'+aid});}catch{}mediaUris.delete(aid);}throw error;}return{ok:true};
+      const created=[];try{for(const file of files){const aid=uuid();await persistMobileMedia(aid,{base64:await fileBase64(file)});created.push({aid,file});}await atomic(async()=>{for(const {aid,file}of created)await run('INSERT INTO attachments VALUES(?,?,?,?,?,?)',[aid,id,file.name.slice(0,250),file.type,file.size,now()]);await run('UPDATE notes SET updated_at=? WHERE id=?',[now(),id]);});}catch(error){for(const {aid}of created){try{await mediaFiles.deleteFile({directory:Directory.Data,path:mediaPath(aid)});}catch{}mediaUris.delete(aid);}throw error;}return{ok:true};
     }
     if(sub==='export'){const messages=await q('SELECT m.* FROM messages m JOIN note_messages nm ON nm.message_id=m.id WHERE nm.note_id=? ORDER BY m.sent_at,m.id',[id]);let content=n.kind==='checklist'?JSON.parse(n.content).map(c=>'- ['+(c.done?'x':' ')+'] '+c.text).join('\n'):n.kind==='chat'?'':n.content;for(const m of messages)content+='\n\n**'+m.sender+'** · '+new Date(m.sent_at).toLocaleString('pt-BR')+'\n\n'+m.body+(m.media_name?'\n[Anexo: '+m.media_name+']':'');return{text:'# '+n.title+'\n\n'+content+'\n\n'+n.tags.map(t=>'#'+t).join(' '),filename:n.title.replace(/[\\/:*?"<>|]/g,'-')+'.md',mime:'text/markdown'};}
     if(method==='PATCH'){const updated={...n,...Object.fromEntries(Object.entries(b).filter(([k])=>['title','content','kind','color','tags','favorite','archived','deleted','notebook_id'].includes(k)))};validateNote(updated);await checkBook(updated.notebook_id);await atomic(async()=>{
@@ -240,7 +271,12 @@ async function route(p,params,method,b,raw) {
   if(p==='/messages/dismiss'&&method==='POST'){if(!Array.isArray(b.ids)||b.ids.length>500)fail('Seleção inválida.');await atomic(async()=>{for(const id of b.ids)await run('INSERT OR IGNORE INTO dismissed_messages VALUES(?)',[id]);});return{ok:true};}
   if(p==='/import/text'&&method==='POST')return importText(b);
   if(p==='/storage'){const pages=(await one('PRAGMA page_count')).page_count,size=(await one('PRAGMA page_size')).page_size;return{bytes:pages*size,messages:(await one('SELECT COUNT(*) AS n FROM messages')).n,notes:(await one('SELECT COUNT(*) AS n FROM notes')).n,integrity:(await one('PRAGMA quick_check')).quick_check,location:'Armazenamento privado do aplicativo'};}
-  if(p==='/backup'&&method==='GET')return backupData();
+  if(p==='/backup/merge'&&method==='POST'){
+    const state=JSON.parse((await one('SELECT value FROM settings WHERE key=?',['norven_cloud']))?.value||'{}');
+    if(!b.owner||b.owner!==state.owner)fail('Conta diferente da conta local.');
+    return restoreData(b,true);
+  }
+  if(p==='/backup'&&method==='GET')return backupData(params.has('metadata'));
   if(p==='/backup/restore'&&method==='POST'){let data=b;if(raw instanceof FormData){const file=raw.get('file');if(!file||file.size>90*1024*1024)fail('Use um backup móvel de até 90 MB.');try{data=JSON.parse(await file.text());}catch{fail('Este arquivo não é um backup móvel JSON. O .elo ZIP do Windows deve ser aberto no computador.');}}return restoreData(data);}
   if(p==='/whatsapp/status')return{status:'disconnected',qr:null,error:null,job:null};
   if(p==='/whatsapp/disconnect')return{status:'disconnected',qr:null,error:null,job:null};
@@ -276,14 +312,15 @@ const tableColumns={
   messages:['id','chat_id','sender','body','type','from_me','sent_at','media_path','media_name','media_mime','created_at','search_text'],
   note_messages:['note_id','message_id'],dismissed_messages:['message_id'],reminders:reminderColumns,attachments:['id','note_id','name','mime','size','created_at'],...extraColumns
 };
-async function backupData(){
+async function backupData(metadata=false){
   const tables={};for(const table of Object.keys(tableColumns))tables[table]=await q('SELECT '+tableColumns[table].join(',')+' FROM '+table);
+  if(metadata)return {tables};
   const fileIds=[...new Set([...tables.attachments.map(a=>a.id),...tables.messages.map(m=>m.media_path).filter(Boolean)])];
-  let total=0;const existingIds=[];for(const id of fileIds){let stat;try{stat=await mediaFiles.stat({directory:Directory.Data,path:'media/'+id});}catch{continue;}total+=stat.size;existingIds.push(id);if(total>64*1024*1024)fail('O backup móvel inclui no máximo 64 MB de anexos. Exporte arquivos separadamente ou use o backup no computador.');}
-  const media=[];for(const id of existingIds){const file=await mediaFiles.readFile({directory:Directory.Data,path:'media/'+id});media.push({id,base64:typeof file.data==='string'?file.data:await fileBase64(file.data)});}
+  let total=0;const existingIds=[];for(const id of fileIds){let stat;try{stat=await mediaFiles.stat({directory:Directory.Data,path:mediaPath(id)});}catch{continue;}total+=stat.size;existingIds.push(id);if(total>64*1024*1024)fail('O backup móvel inclui no máximo 64 MB de anexos. Exporte arquivos separadamente ou use o backup no computador.');}
+  const media=[];for(const id of existingIds){const file=await mediaFiles.readFile({directory:Directory.Data,path:mediaPath(id)});media.push({id,base64:typeof file.data==='string'?file.data:await fileBase64(file.data)});}
   return{format:'elo-mobile',version:1,created_at:now(),tables,media};
 }
-async function restoreData(data){
+async function restoreData(data,merge=false){
   if(data?.format!=='elo-mobile'||data.version!==1||!data.tables||!Array.isArray(data.media))fail('Use um backup Nórven móvel versão 1. Backups ZIP do computador devem ser importados no computador.');
   for(const table of Object.keys(extraColumns))data.tables[table]??=[];
   if(!data.tables.reminders)data.tables.reminders=[];
@@ -294,6 +331,7 @@ async function restoreData(data){
   try{
     for(const file of data.media){if(!await mobileMediaUrl(file.id)){await persistMobileMedia(file.id,{base64:file.base64});created.push(file.id);}}
     await atomic(async()=>{
+      if(merge){await run('DELETE FROM pins');await run('DELETE FROM folders');}
       for(const[table,columns]of Object.entries(tableColumns)){
         // Attachment references are inserted after notes and messages, preserving FK integrity.
         for(const original of data.tables[table]){
@@ -301,12 +339,16 @@ async function restoreData(data){
           if(table==='messages'){if(row.media_path&&!/^[a-zA-Z0-9_-]{1,100}$/.test(row.media_path))fail('Anexo inválido no backup.');row.search_text=fold(row.sender+' '+row.body);}
           if(table==='attachments'&&(!/^[a-zA-Z0-9_-]{1,100}$/.test(row.id)||!text(row.mime,100)||!text(row.name,250)))fail('Anexo inválido no backup.');
           if(columns.some(c=>row[c]===undefined))fail('Registro incompleto no backup.');
-          const result=await run('INSERT OR IGNORE INTO '+table+'('+columns.join(',')+') VALUES('+columns.map(()=>'?').join(',')+')',columns.map(c=>row[c]));
+          if(merge&&table==='notes'){
+            const old=keepVersion(await one('SELECT * FROM notes WHERE id=?',[row.id]),row);
+            if(old)await run(...old);
+          }
+          const result=await run(merge?syncInsert(table,columns):'INSERT OR IGNORE INTO '+table+'('+columns.join(',')+') VALUES('+columns.map(()=>'?').join(',')+')',columns.map(c=>row[c]));
           added+=result.changes?.changes || 0;
         }
       }
     });scheduleReminders();return{ok:true,added:added+created.length};
-  }catch(error){for(const id of created){try{await mediaFiles.deleteFile({directory:Directory.Data,path:'media/'+id});}catch{}mediaUris.delete(id);}throw error;}
+  }catch(error){for(const id of created){try{await mediaFiles.deleteFile({directory:Directory.Data,path:mediaPath(id)});}catch{}mediaUris.delete(id);}throw error;}
 }
 export async function getSyncSettings(){return serial(async()=>{const row=await one('SELECT value FROM settings WHERE key=?',['sync']);try{return row?JSON.parse(row.value):{};}catch{return{};}});}
 export async function saveSyncSettings(values){return serial(async()=>{const row=await one('SELECT value FROM settings WHERE key=?',['sync']);let previous={};try{previous=JSON.parse(row?.value||'{}');}catch{}const settings={...previous,...values};await run('INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',['sync',JSON.stringify(settings)]);return settings;});}

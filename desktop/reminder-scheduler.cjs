@@ -14,6 +14,7 @@ function startReminderScheduler({ origin, deliver, fetcher = fetch, intervalMs =
         pending.add(reminder.id);
         try {
           await deliver(reminder);
+          if(stopped)return;
           const acknowledged = await fetcher(origin + '/api/reminders/' + encodeURIComponent(reminder.id) + '/notified', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ due_at: reminder.due_at }), signal: AbortSignal.timeout(5000)
           });

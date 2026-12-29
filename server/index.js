@@ -1,4 +1,5 @@
 import {extras,extraColumns,validParent,parents,history,edits} from './organize.js';
+import {installPortable} from './portable.js';
 import express from 'express';
 import multer from 'multer';
 import archiver from 'archiver';
@@ -17,25 +18,18 @@ import { installReminderRoutes, reminderColumns, validateReminder, mapReminder }
 import { createSyncRouter, startSyncService } from './sync-service.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const dataDir = process.env.ELO_DATA_DIR || join(root, 'data');
+const baseDir = process.env.ELO_DATA_DIR || join(root, 'data');
+let server;
+async function openSpace(scope){
+const dataDir = scope ? join(baseDir,'accounts',scope) : baseDir;
 for (const dir of ['media','temp']) mkdirSync(join(dataDir, dir), { recursive: true });
-const db = openDatabase(join(dataDir, 'elo.sqlite'));
+const db = openDatabase(join(dataDir, 'elo.sqlite'),{samples:!scope});
 db.exec(`CREATE TABLE IF NOT EXISTS note_messages(note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,PRIMARY KEY(note_id,message_id));
 CREATE INDEX IF NOT EXISTS note_messages_message ON note_messages(message_id);
 CREATE TABLE IF NOT EXISTS dismissed_messages(message_id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS attachments(id TEXT PRIMARY KEY,note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS attachments_note ON attachments(note_id);`);
-const app = express();
-app.disable('x-powered-by');
-let server;
-app.use((req, res, next) => {
-  if (!['127.0.0.1','localhost','[::1]'].includes(req.hostname)) return res.status(403).json({ error: 'Acesso somente neste computador.' });
-  if (req.headers.origin && ![`http://127.0.0.1:${server?.address()?.port}`,`http://localhost:${server?.address()?.port}`].includes(req.headers.origin)) return res.status(403).json({ error: 'Origem não autorizada.' });
-  res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Referrer-Policy','no-referrer');
-  next();
-});
-app.use(express.json({ limit: '25mb' }));
+const app = express.Router();
 const clients = new Set();
 function emit(event, value) { for (const client of clients) client.write(`event: ${event}\ndata: ${JSON.stringify(value)}\n\n`); }
 const reminderStore=installReminderRoutes(app,db,emit);
@@ -85,10 +79,13 @@ app.post('/api/drafts/:id',(req,res)=>{
   res.json({ok:true})
 })
 app.get('/api/notes/:id/history',(req,res)=>res.json(db.prepare(history).all(req.params.id)))
+installPortable(app,db,join(dataDir,'media'),binding,notify);
 app.get('/api/cloud-state', (req,res)=>res.json(binding()));
+app.get('/api/local-content',(_req,res)=>res.json({exists:!scope&&!binding().owner&&
+  ['notes','messages','attachments','user_profile','reminders','local_drafts'].some(t=>!!db.prepare('SELECT 1 FROM '+t+' LIMIT 1').get())}));
 app.post('/api/cloud-state', (req,res)=>{
   const current=binding();
-  if(!req.body?.owner || (current.owner && current.owner!==req.body.owner))return res.sendStatus(409);
+  if(!req.body?.owner || (scope && req.body.owner!==scope) || (current.owner && current.owner!==req.body.owner))return res.sendStatus(409);
   db.prepare('INSERT OR REPLACE INTO norven_device VALUES(1,?)').run(JSON.stringify(req.body));
   res.json(req.body);
 });
@@ -375,6 +372,52 @@ app.get('/print/:id',(req,res)=>{
   const pictures=media.map(a=>{if(a.mime?.startsWith('image/')&&existsSync(join(dataDir,'media',a.id)))return `<figure><img src="data:${escapeHtml(a.mime)};base64,${readFileSync(join(dataDir,'media',a.id)).toString('base64')}"><figcaption>${escapeHtml(a.name)}</figcaption></figure>`;return `<p class="attachment">Anexo: ${escapeHtml(a.name)} (${escapeHtml(a.mime)})</p>`;}).join('');
   res.type('html').send(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${escapeHtml(n.title)}</title><style>body{font:14px/1.8 'Segoe UI',sans-serif;color:#293044;padding:30px 36px}header{color:#7560d5;font-size:15px;border-bottom:1px solid #ddd;padding-bottom:12px}h1{font-size:30px;line-height:1.3}.meta{color:#777;font-size:12px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}figure{break-inside:avoid;margin:24px 0}img{max-width:100%;max-height:600px;object-fit:contain}figcaption,.attachment{font-size:12px;color:#687086}@page{margin:15mm}</style><header>Nórven / ${escapeHtml(notebook?.name)}</header><h1>${escapeHtml(n.title)}</h1><p class="meta">Atualizada em ${new Date(n.updated_at).toLocaleString('pt-BR')}</p><pre>${escapeHtml(noteMarkdown(n).split('\n').slice(2).join('\n'))}</pre>${pictures}</html>`);
 });
+return {router:app,scope,binding,async close(){
+  for(const client of clients)client.end();
+  await syncListener.close(); syncManager.close();
+  await Promise.race([wa.shutdown(),new Promise(resolve=>setTimeout(resolve,4000).unref())]);
+  db.close();
+}}
+}
+const app=express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  if (!['127.0.0.1','localhost','[::1]'].includes(req.hostname)) return res.status(403).json({ error: 'Acesso somente neste computador.' });
+  if (req.headers.origin && ![`http://127.0.0.1:${server?.address()?.port}`,`http://localhost:${server?.address()?.port}`].includes(req.headers.origin)) return res.status(403).json({ error: 'Origem não autorizada.' });
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  if(req.path.startsWith('/api/')||req.path.startsWith('/print/'))res.setHeader('Cache-Control','no-store');
+  next();
+});
+app.use('/api/backup/merge',express.json({limit:'48mb'}));
+app.use(express.json({ limit: '25mb' }));
+let active=await openSpace(''),switching=false;
+app.post('/api/select-space',async(req,res)=>{
+  const {scope,token}=req.body||{};
+  if(!process.env.ELO_SHUTDOWN_TOKEN||token!==process.env.ELO_SHUTDOWN_TOKEN)return res.sendStatus(403);
+  if(typeof scope!=='string'||(scope!==''&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(scope)))return res.sendStatus(400);
+  if(switching||stopping)return res.sendStatus(409);
+  if(scope===active.scope)return res.json(active.binding());
+  if(process.env.ELO_SYNC_HOST)return res.status(409).json({error:'Encerre o serviço vinculado antes de trocar a conta.'});
+  switching=true;
+  try{
+    const next=await openSpace(scope);
+    const data=next.binding();
+    if(scope && data.owner && data.owner!==scope){await next.close();return res.sendStatus(409)}
+    const previous=active;
+    active=next;
+    await previous.close();
+    res.json(data);
+  }finally{switching=false}
+});
+app.use((req,res,next)=>{
+  if(switching)return res.sendStatus(503);
+  if(req.path==='/api/reminders/due'){
+    const state=active.binding();
+    if(state.signedOut)return res.json({reminders:[]});
+  }
+  active.router(req,res,next);
+});
 if(process.argv.includes('--production')){
   app.use((req,res,next)=>{res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co; font-src 'self'; object-src 'none'; frame-ancestors 'none'");next();});
   app.use(express.static(join(root,'dist')));app.get('/{*path}',(req,res)=>res.sendFile(join(root,'dist','index.html')));
@@ -383,21 +426,17 @@ if(process.argv.includes('--production')){
 }
 app.use((error,req,res,next)=>{
   if(res.headersSent)return next(error);
-  for(const file of req.files || [])safeUnlink(file.path);
-  if(req.file)safeUnlink(req.file.path);
+  for(const file of [...(req.files||[]),req.file])if(file)try{unlinkSync(file.path)}catch{}
   console.error(error.message);
   res.status(error.status|| (error.code==='LIMIT_FILE_SIZE'?413:500)).json({error:error.code==='LIMIT_FILE_SIZE'?(req.path==='/api/backup/restore'?'O arquivo de backup excede 3 GB.':'Arquivo maior que 300 MB.'):error.message||'Não foi possível concluir. Tente novamente.'});
 });
 server=app.listen(Number(process.env.PORT ?? 3000),'127.0.0.1',error=>{
-  if(error){console.error('Não foi possível iniciar o serviço local: '+error.message);db.close();process.exit(1);return;}
+  if(error){console.error('Não foi possível iniciar o serviço local: '+error.message);process.exit(1);return;}
   console.log('ELO_READY:'+server.address().port);
 });
 let stopping=false;
 async function shutdown(){
   if(stopping)return;stopping=true;
-  await syncListener.close(); syncManager.close();
-  await Promise.race([wa.shutdown(),new Promise(resolve=>setTimeout(resolve,4000))]);
-  for(const client of clients)client.end();
-  server.close();try{db.close();}catch{}process.exit(0);
+  server.close();try{await active.close();}finally{process.exit(0);}
 }
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);

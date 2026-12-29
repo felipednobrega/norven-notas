@@ -58,7 +58,10 @@ export function vault(client, owner, kind) {
         : table().insert({...match,...row})
       const result = await query.select('revision,saved_at').maybeSingle()
       // A lost response may mean the commit succeeded. Never delete an uncertain upload.
-      if (result.error) throw result.error
+      if (result.error) {
+        if(result.error.code==='23505')await cleanup([revision,...fresh])
+        throw result.error
+      }
       if (!result.data) {
         await cleanup([revision,...fresh])
         throw Error('conflict')
@@ -107,5 +110,10 @@ export function backupQueue(save, notify, delay=12000, online=()=>true, retry=50
     }).finally(()=>{running=null})
     return running
   }
-  return {change,flush,stop(){ disposed=true;clearTimeout(timer) }}
+  function check(){
+    if(disposed||running||!online())return running
+    dirty=true
+    return flush()
+  }
+  return {change,check,flush,stop(){ disposed=true;clearTimeout(timer);return running }}
 }
