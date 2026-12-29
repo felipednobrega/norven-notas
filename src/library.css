@@ -1,0 +1,1385 @@
+:root {
+  --elo-sidebar: 244px;
+}
+body {
+  font-family: "DM Sans Variable", "Segoe UI", sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+}
+.elo-app {
+  min-height: 100dvh;
+}
+.elo-app svg.lucide {
+  stroke-width: 1.8;
+}
+.elo-app button {
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+}
+.elo-app :is(.primary, .secondary) {
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.elo-app .primary {
+  background: var(--primary);
+}
+.elo-app .primary:hover {
+  background: var(--primary-hover);
+}
+.elo-app :is(.editor-title, .modal > header h2) {
+  font-family: inherit;
+  letter-spacing: -0.03em;
+}
+.elo-app .modal {
+  border-radius: 20px;
+}
+
+.elo-mobile,
+.elo-shade {
+  display: none;
+}
+.elo-sidebar {
+  display: flex;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 22;
+  flex-direction: column;
+  width: var(--elo-sidebar);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  overflow: auto;
+}
+.elo-brandbox,
+.elo-brand,
+.elo-profile,
+.elo-nav button,
+.elo-nav h2,
+.elo-top,
+.elo-new,
+.elo-new button,
+.elo-search,
+.elo-local,
+.elo-heading,
+.elo-tools,
+.elo-order,
+.elo-switch,
+.elo-filter,
+.elo-tag-filter,
+.elo-card-head,
+.elo-card-head button,
+.elo-tags,
+.elo-card footer,
+.elo-card footer span,
+.elo-dropdown button,
+.elo-today div,
+.elo-today button {
+  display: flex;
+  align-items: center;
+}
+.elo-brandbox {
+  min-height: 82px;
+  justify-content: space-between;
+  padding: 0 11px;
+}
+
+.elo-nav {
+  display: flex;
+  flex: auto;
+  flex-direction: column;
+  gap: 3px;
+}
+.elo-nav h2 {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  justify-content: space-between;
+  font-weight: 700;
+  margin: 19px 12px 7px;
+  min-height: 22px;
+}
+.elo-nav button {
+  border-radius: 10px;
+  gap: 12px;
+  min-height: 41px;
+  padding: 0 13px;
+  color: var(--copy);
+  text-align: left;
+  font-weight: 500;
+  font-size: 14px;
+}
+.elo-nav button > span,
+.elo-card-book span,
+.elo-profile b,
+.elo-profile small,
+.elo-tags span,
+.elo-tag-filter span,
+.elo-today h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elo-nav button svg {
+  color: var(--muted);
+}
+.elo-nav button[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 670;
+}
+.elo-nav button[aria-current] svg {
+  color: var(--accent);
+}
+.elo-nav button:hover,
+.elo-profile:hover,
+.elo-order:hover,
+.elo-tag-filter:hover,
+.elo-dropdown button:hover,
+.elo-switch button:hover,
+.elo-heading > button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.elo-nav button small {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.elo-nav button[aria-current] small {
+  color: var(--accent);
+}
+.elo-nav button i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2fb97d;
+}
+.elo-nav h2 button {
+  padding: 0;
+  justify-content: center;
+  min-height: 26px;
+  width: 26px;
+  margin-right: -5px;
+}
+.elo-line {
+  margin: 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.elo-spacer {
+  min-height: 25px;
+  flex: 1;
+}
+.elo-profile {
+  gap: 11px;
+  min-height: 78px;
+  margin-top: 13px;
+  border-top: 1px solid var(--line);
+  padding: 10px;
+  text-align: left;
+}
+.elo-profile > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.elo-profile b,
+.elo-profile small {
+  display: block;
+}
+.elo-profile small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.elo-profile :is(.user-initials, .user-photo) {
+  width: 36px;
+  height: 36px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 750;
+  font-size: 13px;
+}
+.elo-app .workspace {
+  margin-left: var(--elo-sidebar);
+  min-width: 0;
+  flex: 1;
+  --gutter: clamp(24px, 3vw, 54px);
+}
+.elo-top {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: calc(16px + env(safe-area-inset-top)) var(--gutter) 16px;
+  gap: 24px;
+  min-height: 78px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.elo-search {
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  max-width: 530px;
+  height: 43px;
+  padding: 0 12px;
+  background: var(--field);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.elo-search:focus-within,
+.elo-order:focus-within,
+.elo-tag-filter:focus-within {
+  outline: 2px solid #93bcf6;
+}
+.elo-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  outline: none;
+}
+.elo-search input::placeholder {
+  color: var(--muted);
+}
+.elo-search kbd {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font:
+    500 12px "DM Sans Variable",
+    sans-serif;
+  white-space: nowrap;
+}
+.elo-local,
+.elo-agenda-name {
+  gap: 7px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.elo-agenda-name {
+  margin-left: 0;
+}
+.elo-local svg {
+  color: var(--muted);
+}
+.elo-new {
+  position: relative;
+  flex-shrink: 0;
+  background: var(--primary);
+  border-radius: 11px;
+  color: #fff;
+  box-shadow: 0 2px 5px #38208420;
+}
+.elo-new > button {
+  justify-content: center;
+  height: 42px;
+  gap: 8px;
+  font-weight: 620;
+  padding: 0 16px;
+  border-radius: 11px 0 0 11px;
+}
+.elo-new > button:nth-child(2) {
+  padding: 0 10px;
+  position: relative;
+  border-radius: 0 11px 11px 0;
+}
+.elo-new > button:nth-child(2):before {
+  content: "";
+  position: absolute;
+  inset: 11px auto 11px 0;
+  width: 1px;
+  background: #ffffff4d;
+}
+.elo-new > button:hover {
+  background: var(--primary-hover);
+}
+.elo-dropdown {
+  position: absolute;
+  background: var(--surface);
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 5px;
+  box-shadow:
+    0 10px 38px #24244720,
+    0 2px 5px #24244708;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  width: 205px;
+  z-index: 10;
+}
+.elo-app .elo-dropdown button {
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  font-weight: 520;
+  gap: 10px;
+  min-height: 40px;
+}
+.elo-dropdown svg {
+  width: 17px;
+  height: 17px;
+}
+.elo-dropdown .elo-trash {
+  color: var(--danger);
+}
+.elo-app .elo-main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 28px var(--gutter) 60px;
+  min-width: 0;
+}
+.elo-today {
+  background: rgb(var(--sky) / 1) var(--horizon) right center/auto 100%
+    no-repeat;
+  padding: 0 3.4%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: clamp(156px, 12vw, 194px);
+  border-radius: 20px;
+  gap: 9px;
+}
+.elo-today div {
+  color: #cfdeed;
+  font-size: 14px;
+  gap: 7px;
+  font-weight: 550;
+}
+.elo-today time::first-letter {
+  text-transform: uppercase;
+}
+.elo-today h2 {
+  max-width: 45%;
+  font-size: clamp(29px, 2.65vw, 42px);
+  font-weight: 730;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
+  color: #ffffff;
+}
+.elo-today button {
+  padding: 2px 0;
+  color: #b6e3fa;
+  gap: 9px;
+  font-weight: 600;
+}
+.elo-today button:hover {
+  text-decoration: underline;
+}
+.elo-heading {
+  gap: 10px;
+  min-height: 38px;
+  flex-wrap: wrap;
+}
+.elo-today + .elo-heading {
+  margin-top: 28px;
+}
+.elo-heading h1 {
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.elo-count {
+  font-size: 13px;
+  font-weight: 620;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 3px 8px;
+}
+.elo-heading > button {
+  padding: 6px;
+  color: var(--muted);
+  border-radius: 7px;
+}
+.elo-tools {
+  margin-left: auto;
+  gap: 15px;
+}
+.elo-order,
+.elo-tag-filter {
+  position: relative;
+  gap: 7px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--copy);
+  min-height: 33px;
+  padding: 0 7px;
+}
+.elo-tag-filter {
+  max-width: 180px;
+}
+.elo-order select,
+.elo-tag-filter select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.elo-switch {
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 3px;
+  border-radius: 10px;
+}
+.elo-switch button,
+.elo-mobile {
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.elo-switch [aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.elo-filter {
+  gap: 7px;
+  margin: 14px 0 20px;
+  flex-wrap: wrap;
+}
+.elo-filter:empty {
+  margin: 0 0 16px;
+}
+.elo-filter > button {
+  padding: 0 14px;
+  font-weight: 550;
+  color: var(--copy);
+  border-radius: 25px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  min-height: 33px;
+}
+.elo-filter > button[aria-pressed="true"],
+.elo-filter > button:hover,
+.elo-tag-filter[data-chosen="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--field-line);
+}
+.elo-tag-filter {
+  margin-left: 4px;
+}
+.elo-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.elo-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 17px 20px 16px;
+  min-height: 196px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 2px 3px #28224303;
+  --tag-ink: #48596b;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.elo-card:hover,
+.elo-card:focus-within {
+  box-shadow: 0 5px 20px #3424580c;
+  border-color: #93b9e3;
+}
+.elo-card.with-menu {
+  z-index: 5;
+}
+.tone-purple {
+  background: #eaf2ff;
+  border-color: #d1e1f9;
+  --tag-ink: #2f578b;
+}
+.tone-peach {
+  background: #f0f3f8;
+  border-color: #dce3ed;
+  --tag-ink: #435c7a;
+}
+.tone-green {
+  background: #e8f6f6;
+  border-color: #cde6e6;
+  --tag-ink: #23686a;
+}
+.tone-blue {
+  background: #eaf6fc;
+  border-color: #cfe4f4;
+  --tag-ink: #245e82;
+}
+.tone-yellow {
+  background: #ffffff;
+  border-color: #dce5ee;
+  --tag-ink: #405877;
+}
+.tone-slate {
+  background: #e8eef5;
+}
+.tone-landscape {
+  background: #edf6fc url("./valley.svg") right bottom/100% 43% no-repeat;
+  --tag-ink: #235774;
+  border-color: #d1e4ef;
+}
+.elo-card-head {
+  gap: 3px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  margin-right: -6px;
+}
+.elo-card-head > button,
+.elo-more {
+  height: 28px;
+  justify-content: center;
+  padding: 0 5px;
+}
+.elo-card-head > button:hover,
+.elo-more:hover {
+  background: var(--hover);
+  border-radius: 8px;
+}
+.elo-card-head .elo-card-book {
+  font-size: 12px;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--tag-ink);
+  margin-right: auto;
+  padding: 0;
+  min-width: 0;
+}
+.elo-card-book:hover span {
+  text-decoration: underline;
+}
+.elo-star[aria-pressed="true"],
+.elo-star:hover {
+  color: #d89421;
+}
+.elo-card-head [data-popover] {
+  position: relative;
+}
+.elo-card-head > * {
+  z-index: 2;
+}
+.elo-card h3 {
+  margin-bottom: 9px;
+  font-weight: 710;
+  line-height: 1.25;
+  font-size: 18px;
+  letter-spacing: -0.027em;
+  overflow-wrap: anywhere;
+}
+.elo-card-title {
+  text-align: left;
+  letter-spacing: inherit;
+  padding: 0;
+}
+.elo-card:focus-within {
+  outline: 2px solid #94bbea;
+  outline-offset: 2px;
+}
+.elo-card-title:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 17px;
+}
+.elo-card > p,
+.elo-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+}
+.elo-card > p {
+  font-size: 14px;
+  letter-spacing: -0.008em;
+  line-height: 1.52;
+  color: var(--copy);
+  -webkit-line-clamp: 3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.elo-checks {
+  display: grid;
+  gap: 6px;
+  color: var(--copy);
+  font-size: 13px;
+}
+.elo-checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  z-index: 2;
+  min-width: 0;
+}
+.elo-checks input {
+  margin: 0;
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.elo-checks input:checked + span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.elo-checks span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elo-checks > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.elo-checks progress {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  border: 0;
+  accent-color: var(--accent);
+}
+.elo-checks progress::-webkit-progress-bar {
+  background: var(--progress-rail);
+  border-radius: 10px;
+}
+.elo-checks progress::-webkit-progress-value {
+  background: #3479d8;
+  border-radius: 10px;
+}
+.elo-tags {
+  gap: 5px;
+  margin-top: auto;
+  padding: 14px 0;
+  min-width: 0;
+}
+.elo-tags:empty {
+  padding: 6px 0;
+}
+.elo-tags span {
+  background: color-mix(in srgb, var(--tag-ink) 8%, transparent);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--tag-ink);
+  font-weight: 550;
+}
+.elo-card footer {
+  font-size: 12px;
+  gap: 5px;
+  color: var(--muted);
+}
+.elo-card footer time {
+  margin-right: auto;
+}
+.elo-card footer span {
+  gap: 4px;
+}
+.elo-card.tone-landscape .elo-tags span {
+  background: #ffffffb0;
+}
+.elo-card.tone-landscape footer {
+  color: #294d64;
+}
+.elo-grid.rows {
+  grid-template-columns: 1fr;
+  gap: 11px;
+}
+.rows .elo-card {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, auto);
+  column-gap: 18px;
+  padding: 13px 20px;
+}
+.rows .elo-card-head {
+  grid-row: 1;
+  grid-column: 2;
+  gap: 10px;
+  margin-bottom: 0;
+  max-width: 260px;
+}
+.rows .elo-card h3 {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  margin: 0;
+}
+.rows .elo-card > p,
+.rows .elo-card-title {
+  -webkit-line-clamp: 1;
+}
+.rows .elo-tags {
+  display: none;
+}
+.rows .elo-card footer {
+  align-self: end;
+  justify-self: end;
+}
+.rows .tone-landscape {
+  background: #edf6fc;
+}
+.elo-load,
+.elo-empty button {
+  margin: 22px auto;
+}
+.elo-empty {
+  text-align: center;
+  padding: 54px 12px;
+  color: var(--muted);
+}
+.elo-empty > svg {
+  color: var(--accent);
+}
+.elo-empty h2 {
+  font-size: 20px;
+  color: var(--ink);
+  margin: 10px auto 5px;
+}
+.elo-app .elo-inbox {
+  --ei-sticky-top: calc(84px + env(safe-area-inset-top));
+}
+@media (min-width: 1700px) {
+  .elo-grid:not(.rows) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1190px) {
+  :root {
+    --elo-sidebar: 216px;
+  }
+  .elo-sidebar {
+    padding-inline: 10px;
+  }
+  .elo-app .workspace {
+    --gutter: 24px;
+  }
+  .elo-card {
+    padding: 14px 16px;
+  }
+  .elo-grid {
+    gap: 14px;
+  }
+  .elo-today {
+    background-size: 100% 100%;
+    background-position: right center;
+  }
+}
+@media (max-width: 1040px) {
+  .elo-grid:not(.rows) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .elo-local {
+    display: none;
+  }
+  .elo-theme-toggle {
+    margin-left: auto;
+  }
+  .elo-today {
+    background-size: 100% 100%;
+  }
+}
+@media (max-width: 840px),
+  (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  .elo-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    min-width: 38px;
+    padding: 0;
+  }
+  .elo-sidebar {
+    display: none;
+  }
+  .elo-sidebar.opened {
+    display: flex;
+    width: min(300px, 88vw);
+    padding-inline: 16px;
+  }
+  .elo-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 21;
+    background: #10243259;
+  }
+  .elo-app .workspace {
+    margin-left: 0;
+  }
+  .elo-top {
+    gap: 12px;
+    min-height: 68px;
+    padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 12px;
+  }
+  .elo-app .elo-main {
+    padding-top: 20px;
+  }
+  .elo-nav .elo-add-book {
+    min-height: 36px;
+    width: 36px;
+  }
+  .elo-search input,
+  .elo-app .form input,
+  .elo-app .form select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .elo-app .workspace {
+    --gutter: 16px;
+  }
+  .elo-top {
+    gap: 8px;
+    padding-left: 8px;
+  }
+  .elo-top .elo-search {
+    padding: 0 10px;
+    gap: 7px;
+    height: 41px;
+  }
+  .elo-search kbd,
+  .elo-new .elo-create span,
+  .elo-order span,
+  .elo-order .lucide-chevron-down {
+    display: none;
+  }
+  .elo-new .elo-create {
+    padding: 0 12px;
+  }
+  .elo-new > button:nth-child(2) {
+    padding: 0 9px;
+  }
+  .elo-app .elo-main {
+    padding-top: 15px;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+  .elo-today {
+    height: 135px;
+    background-image:
+      linear-gradient(
+        90deg,
+        rgb(var(--sky) / 1) 0%,
+        rgb(var(--sky) / 0.93) 40%,
+        rgb(var(--sky) / 0.7) 56%,
+        rgb(var(--sky) / 0) 76%
+      ),
+      var(--horizon);
+    background-size:
+      100% 100%,
+      max(620px, 128%) 100%;
+    background-position:
+      center,
+      right center;
+    gap: 7px;
+    padding: 0 18px;
+    border-radius: 15px;
+  }
+  .elo-today div,
+  .elo-today button {
+    font-size: 12px;
+    gap: 5px;
+    color: #f3fcff;
+    text-shadow: 0 1px 3px #0a223c;
+  }
+  .elo-today h2 {
+    max-width: 72%;
+    font-size: 26px;
+    text-shadow: 0 1px 4px #09233873;
+  }
+  .elo-today + .elo-heading {
+    margin-top: 19px;
+  }
+  .elo-heading {
+    gap: 7px;
+  }
+  .elo-heading h1 {
+    font-size: 21px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .elo-heading .elo-count {
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+  .elo-tools {
+    gap: 3px;
+  }
+  .elo-order {
+    min-height: 36px;
+    width: 35px;
+    justify-content: center;
+  }
+  .elo-switch button {
+    padding: 5px 7px;
+  }
+  .elo-filter {
+    gap: 6px;
+    margin: 10px 0 14px;
+  }
+  .elo-filter > button {
+    padding: 0 11px;
+    font-size: 12.5px;
+    min-height: 35px;
+  }
+  .elo-tag-filter {
+    margin: 0;
+    padding: 0 5px;
+  }
+  .elo-tag-filter[data-chosen="false"] span,
+  .elo-tag-filter[data-chosen="false"] .lucide-chevron-down {
+    display: none;
+  }
+  .elo-tag-filter[data-chosen="false"] {
+    padding: 0 8px;
+  }
+  .elo-grid:not(.rows) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .elo-card {
+    min-height: 0;
+    padding: 13px 17px 16px;
+  }
+  .elo-card-head {
+    margin-bottom: 8px;
+  }
+  .elo-card-head > button,
+  .elo-more {
+    height: 35px;
+    min-width: 35px;
+  }
+  .elo-card h3 {
+    font-size: 18px;
+  }
+  .elo-checks {
+    font-size: 14px;
+    gap: 9px;
+  }
+  .elo-checks input {
+    height: 18px;
+    width: 18px;
+  }
+  .rows .elo-card {
+    display: flex;
+    gap: 5px;
+    align-items: stretch;
+    padding: 10px 16px;
+  }
+  .rows .elo-card-head {
+    margin-bottom: 0;
+  }
+  .rows .elo-card h3,
+  .rows .elo-card footer {
+    align-self: flex-start;
+  }
+  .rows .elo-card footer {
+    margin-top: 2px;
+  }
+  .rows .elo-card h3 {
+    font-size: 16px;
+  }
+  .rows .elo-checks > label {
+    display: none;
+  }
+  .elo-card.tone-landscape {
+    background-size: 100% 40%;
+  }
+}
+@media (max-width: 370px) {
+  .elo-app .workspace {
+    --gutter: 11px;
+  }
+  .elo-heading h1 {
+    font-size: 19px;
+  }
+  .elo-tools {
+    gap: 0;
+  }
+  .elo-filter > button {
+    padding: 0 9px;
+  }
+  .elo-today {
+    padding: 0 13px;
+  }
+  .elo-today div,
+  .elo-today button {
+    background: rgb(var(--sky) / 0.3);
+    border-radius: 5px;
+  }
+  .elo-today h2 {
+    max-width: 80%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elo-app button,
+  .elo-card {
+    transition: none;
+  }
+}
+.elo-app .elo-inbox {
+  margin-top: 16px;
+}
+.elo-app .editor-top > span,
+.elo-app .editor-tools > span {
+  font-size: 13px;
+}
+.elo-app .editor-top select,
+.elo-app .tags input {
+  font-size: 14px;
+}
+.elo-app .editor-title {
+  font-size: 28px;
+  color: var(--ink);
+}
+.elo-app .editor-tools .icon-btn[aria-pressed="true"] {
+  color: #d89421;
+}
+.elo-app .editor-text {
+  font-size: 16px;
+  color: var(--copy);
+  line-height: 1.65;
+}
+.elo-app .editor-text::placeholder {
+  color: var(--muted);
+}
+.elo-app .tags button {
+  font-size: 13px;
+}
+.elo-app input[type="checkbox"],
+.elo-app progress {
+  accent-color: var(--accent);
+}
+.elo-app .swatch {
+  padding: 0;
+  height: 26px;
+  width: 26px;
+  border: 1px solid #adbed4;
+  display: grid;
+  place-items: center;
+}
+.elo-app .swatch[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.elo-app .swatch.color-purple {
+  background: #adcbff;
+}
+.elo-app .swatch.color-green {
+  background: #81cec7;
+}
+.elo-app .swatch.color-slate {
+  background: #607790;
+  color: white;
+}
+.elo-app .swatch.color-blue {
+  background: #99dcf4;
+}
+.elo-app .form label,
+.elo-app .checklist input:not([type="checkbox"]) {
+  font-size: 14px;
+}
+.elo-app .checklist input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+}
+.elo-app .checklist input:checked + input {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.elo-app .elo-load {
+  display: flex;
+}
+@media (max-height: 960px) and (min-width: 841px) {
+  .elo-brandbox {
+    min-height: 76px;
+  }
+  .elo-nav {
+    gap: 2px;
+  }
+  .elo-nav button {
+    min-height: 37px;
+  }
+  .elo-nav h2 {
+    margin: 12px 12px 5px;
+  }
+  .elo-line {
+    margin: 10px;
+  }
+  .elo-profile {
+    min-height: 68px;
+    margin-top: 10px;
+  }
+  .elo-spacer {
+    min-height: 16px;
+  }
+}
+@media (max-height: 840px) and (min-width: 841px) {
+  .elo-brandbox {
+    min-height: 68px;
+  }
+  .elo-nav button {
+    min-height: 34px;
+  }
+  .elo-nav h2 {
+    margin: 7px 12px 3px;
+  }
+  .elo-line {
+    margin: 6px 10px;
+  }
+  .elo-profile {
+    min-height: 60px;
+    margin-top: 6px;
+  }
+  .elo-spacer {
+    min-height: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .elo-app .editor-top > span,
+  .elo-app .editor-tools > span {
+    font-size: 12px;
+  }
+  .elo-app .editor-title {
+    font-size: 22px;
+  }
+  .elo-app .editor-tools {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .elo-app .editor-tools .swatch {
+    width: 22px;
+    height: 22px;
+  }
+  .elo-app .editor-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .elo-app .editor-top select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .elo-app .editor-footer > div {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .elo-app .editor-footer button {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .elo-app .editor-top select,
+  .elo-app .tags input,
+  .elo-app .checklist input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+}
+
+.elo-app .editor-title {
+  display: block;
+  field-sizing: content;
+  min-height: 1.3em;
+  max-height: 6.5em;
+  line-height: 1.3;
+  padding: 0;
+  margin: 22px 0 17px;
+  resize: none;
+}
+@supports not (field-sizing: content) {
+  .elo-app .editor-title {
+    height: 2.6em;
+  }
+}
+@media (max-width: 620px) {
+  .elo-app .editor-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .elo-app .editor-footer > div {
+    display: contents;
+  }
+  .elo-app .editor-footer button {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .elo-app .editor-footer .primary {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .elo-app .editor-footer .secondary {
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 345px) {
+  .elo-filter {
+    gap: 4px;
+  }
+  .elo-filter > button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .elo-tag-filter[data-chosen="false"] {
+    padding-inline: 5px;
+    margin-left: 0;
+  }
+}
+
+/* Captura direta no caderno atual */
+.nv-quick { margin:0 0 18px; }
+.nv-quick.welcome {
+  padding:clamp(18px,4vw,48px);
+  border-radius:18px;
+  border:1px solid var(--line);
+  background:linear-gradient(105deg,var(--surface) 18%,transparent 112%),
+    radial-gradient(circle,var(--field-line) 1px,transparent 1.2px) 0 0/16px 16px,var(--raised);
+}
+.nv-intro,.welcome .nv-capture {max-width:640px;margin-inline:auto}
+.nv-intro h2 {font-size:clamp(19px,2vw,25px);letter-spacing:-.035em;margin:0 0 6px}
+.nv-intro p {font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 22px}
+.nv-capture {
+  border-radius:15px;border:1px solid var(--line);background:var(--surface);
+  transition:border-color .18s,box-shadow .18s;
+}
+.welcome .nv-capture {border-color:var(--field-line);box-shadow:0 9px 24px #03132e0a}
+.nv-capture:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.nv-entry,.nv-actions,.nv-actions button {display:flex;align-items:center}
+.nv-entry {padding:8px 10px 8px 17px;gap:12px;color:var(--accent);align-items:flex-start}
+.nv-entry>svg {margin-top:11px;flex:none}
+.nv-entry textarea {
+  flex:1;min-width:0;resize:none;outline:none;border:0;background:none;color:var(--ink);
+  font:inherit;font-size:15px;line-height:22px;padding:9px 0;height:40px;
+  transition:height .17s;box-shadow:none;
+}
+.nv-entry textarea::placeholder {color:var(--muted)}
+:is(.welcome,.editing,.nv-quick:focus-within) .nv-entry textarea {height:96px}
+.nv-save {display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--primary);color:white}
+.nv-save:disabled {opacity:1;color:var(--muted);background:var(--raised);cursor:default}
+.nv-save:enabled:hover {background:var(--primary-hover)}
+.nv-actions {border-top:1px solid var(--line);gap:4px;margin:0 12px;padding:7px 0}
+.nv-quick:not(.editing,.welcome,:focus-within) .nv-actions {display:none}
+.nv-actions button {gap:6px;padding:0 11px;min-height:36px;font-size:13px;font-weight:600;border-radius:9px;color:var(--copy)}
+.nv-actions button:hover {background:var(--hover)}
+.nv-actions button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent)}
+.nv-actions :last-child {margin-left:auto;color:var(--muted)}
+.elo-sidebar {overflow:hidden}
+.elo-brandbox,.elo-profile,.elo-nav>* {flex-shrink:0}
+.elo-sidebar .elo-nav {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.elo-nav h2 .elo-fold {width:auto;flex:1;justify-content:flex-start;text-transform:inherit;font:inherit;letter-spacing:inherit;color:inherit;gap:7px;margin:0}
+.elo-fold svg {transition:transform .17s}
+.elo-fold[aria-expanded=false] svg {transform:rotate(-90deg)}
+.elo-nav button[aria-current] {box-shadow:inset 3px 0 var(--accent)}
+.elo-nav button small {background:var(--raised);padding:2px 7px;min-width:24px;border-radius:7px;text-align:center}
+.elo-nav button[aria-current] small {background:var(--surface)}
+.elo-nav button svg {flex:none}
+.elo-card:not(.with-menu) {transition:transform .16s,border-color .16s,box-shadow .16s}
+@media (hover:hover) {
+  .elo-grid:not(.rows) .elo-card:not(.with-menu):hover {transform:translateY(-2px);border-color:var(--field-line);box-shadow:0 7px 24px #07122112}
+}
+@media (max-width:840px),(pointer:coarse) and (max-width:1024px) and (max-height:540px) {
+  .elo-sidebar.opened {width:min(324px,89vw);box-shadow:12px 0 44px #0002;animation:nv-drawer .2s cubic-bezier(.2,.75,.25,1)}
+  .elo-sidebar .elo-brandbox {min-height:62px;border-bottom:1px solid var(--line)}
+  .elo-sidebar .elo-profile {min-height:64px;margin-top:6px}
+  .elo-sidebar .elo-mobile {width:44px;height:44px;border-radius:12px;background:var(--raised)}
+  .elo-shade {animation:nv-fade .18s ease-out}
+  .elo-nav h2 {margin-block:12px 3px}
+  .elo-nav .elo-add-book {width:44px}
+  .nv-entry textarea {font-size:16px}
+  .nv-actions button {min-height:42px}
+}
+@keyframes nv-drawer {from{transform:translateX(-12px);opacity:.68}}
+@keyframes nv-fade {from{opacity:0}}
+@media(max-width:620px) {
+  .nv-quick.welcome {padding:19px 12px 13px}
+  .nv-intro {padding-inline:5px}
+  .nv-intro p {font-size:13px;margin-bottom:15px}
+  .nv-entry {gap:8px;padding-left:12px}
+  .nv-actions {margin:0 7px;gap:1px;padding-block:4px}
+  .nv-actions button {padding-inline:7px;gap:4px}
+  .nv-entry textarea::placeholder {font-size:14px}
+}
+@media(max-width:365px) {
+  .nv-entry>svg,.nv-actions button:last-child svg {display:none}
+  .nv-actions button {padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .elo-sidebar.opened,.elo-shade,.nv-entry textarea,.elo-fold svg,.elo-card:not(.with-menu) {animation:none;transition:none;transform:none!important}
+}
+
+/* Ações, versões e edição em duas colunas */
+.elo-dropdown.nv-actions-menu {overflow:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px)}
+.elo-card-title svg,.nv-undo {color:var(--accent)}
+.elo-app .nv-undo {font-weight:700;padding:6px}
+.elo-app .toast:has(.nv-undo) {width:max-content;gap:7px;padding:9px 12px}
+.nv-note-tools,.nv-versions button,.nv-voice {display:flex;align-items:center;gap:8px}
+.nv-note-tools {align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-block:6px}
+.nv-versions {max-width:100%;min-width:0}
+.nv-versions:has(>div) {width:100%}
+.nv-versions button,.nv-voice {font-size:13px;color:var(--copy);min-height:40px;padding:7px 9px;border-radius:10px}
+.nv-versions button:hover,.nv-voice:hover {background:var(--hover);color:var(--accent)}
+.nv-versions>div {max-height:220px;overflow:auto;background:var(--raised);padding:10px;border-radius:10px}
+.nv-versions p {font-size:13px;color:var(--muted)}
+.nv-versions>div button {width:100%;flex-direction:column;align-items:start;text-align:left;gap:4px;border-bottom:1px solid var(--line)}
+.nv-versions time {color:var(--accent)}
+.nv-versions span {max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nv-private textarea {width:100%;border-radius:12px;background:var(--field);color:var(--ink);border:1px solid var(--line);padding:12px}
+.nv-private p {color:var(--muted);line-height:1.5}
+.nv-side {display:none}
+@media (min-width:760px) and (min-height:580px) {
+  .elo-app .modal.nv-split {width:min(1160px,96vw);display:grid;grid-template-columns:clamp(205px,24vw,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:88dvh;overflow:hidden}
+  .nv-split>header {grid-column:1/-1}
+  .nv-split>.editor {min-width:0;overflow:auto;overscroll-behavior:contain}
+  .nv-side {display:flex;flex-direction:column;overflow:auto;gap:5px;background:var(--canvas);border-right:1px solid var(--line);padding:10px}
+  .nv-side button {padding:13px;text-align:left;border-radius:11px;flex:none;width:100%;min-width:0;color:var(--copy)}
+  .nv-side button:hover {background:var(--hover)}
+  .nv-side [aria-current] {background:var(--accent-soft);color:var(--accent);opacity:1}
+  .nv-side b,.nv-side small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nv-side small {margin-top:6px;color:var(--muted)}
+}
+@media(min-width:760px) and (min-height:580px) { .nv-split>.editor {scroll-padding-block:18px 100px} }
+
+/* O cartão acompanha o conteúdo, preservando o tamanho dos controles de toque. */
+.nv-density {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-block:16px;font-size:14px;font-weight:600}
+.elo-app .nv-density select {width:auto;flex:0 1 auto;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:7px 12px;font:inherit}
+.elo-grid[data-density] {align-items:start}
+.elo-grid[data-density] .elo-card {min-height:0}
+.elo-grid[data-density] .elo-card>p:empty {display:none}
+.elo-grid[data-density] .elo-tags:empty {padding:4px 0}
+.elo-grid[data-density=compact] {gap:9px}
+.elo-grid[data-density=compact] .elo-card {padding:9px 14px 11px;border-radius:13px}
+.elo-grid[data-density=compact] .elo-card-head {margin-bottom:2px}
+.elo-grid[data-density=compact] h3 {font-size:16px;margin-bottom:4px}
+.elo-grid[data-density=compact] .elo-card-title,
+.elo-grid[data-density=compact] .elo-card>p {-webkit-line-clamp:1}
+.elo-grid[data-density=compact] .elo-tags:not(:empty) {padding-block:7px}
+.elo-grid[data-density=compact] .elo-checks label:not(:first-child) {display:none}
+.elo-grid[data-density=expanded] .elo-card-title {-webkit-line-clamp:4}
+.elo-grid[data-density=expanded] .elo-card>p {-webkit-line-clamp:8;line-height:1.65}
+.elo-grid[data-density=expanded] .elo-checks label {display:flex}
+.elo-grid[data-density=expanded] .elo-checks span {white-space:normal;overflow-wrap:anywhere}
+.elo-grid[data-density=expanded] .elo-checks {gap:10px}
+.elo-grid[data-density=expanded] .elo-tags:empty {padding:8px 0}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <!-- Gradiente de norven.svg com margem de 16 unidades em cada lado. -->
+    <path android:pathData="M0,0h96v96h-96z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="25" android:startY="17"
+                android:endX="69" android:endY="78">
+                <item android:offset="0" android:color="#358cff"/>
+                <item android:offset="0.58" android:color="@color/ic_launcher_background"/>
+                <item android:offset="1" android:color="#0938a0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

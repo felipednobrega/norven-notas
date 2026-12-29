@@ -1,0 +1,15 @@
+.nv-login{position:fixed;inset:0;display:flex;overflow:auto;background:radial-gradient(ellipse at top,#13253c,transparent 65%),#070a0f;color:#f4f7fc;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+.nv-login form{margin:auto;width:min(100%,398px);padding:clamp(22px,5vw,36px);border-radius:24px;border:1px solid #283444;background:#101720;box-shadow:0 20px 70px #0003;overflow-wrap:anywhere}
+.nv-login img{vertical-align:middle;margin-right:12px;border-radius:14px}
+.nv-login strong{font-size:21px}
+.nv-login h1{font-size:26px;letter-spacing:-.7px;margin:32px 0 12px;color:inherit}
+.nv-login p{color:#bac9da;font-size:15px;line-height:1.55;margin-bottom:22px}
+.nv-login input{display:block;margin:8px 0;width:100%;border:1px solid #405069;background:#080f19;color:inherit;border-radius:12px;padding:14px;font-size:16px}
+.nv-login button,.nv-account button{background:#96caff;color:#061528;border:0;border-radius:12px;font-weight:650;min-height:46px;padding:10px 16px;margin:12px 6px 0 0;cursor:pointer}
+.nv-login button{width:100%}
+.nv-login button+button,.nv-account button+button{background:transparent;color:inherit;border:1px solid #72849a}
+.nv-login button:disabled,.nv-account button:disabled{opacity:.65}
+.nv-account{padding:20px 0;overflow-wrap:anywhere;line-height:1.6}
+[data-theme=light] .nv-login{background:#edf3fa;color:#132943}
+[data-theme=light] .nv-login form,[data-theme=light] .nv-login input{background:white;border-color:#c3cfde}
+[data-theme=light] .nv-login p{color:#415570}

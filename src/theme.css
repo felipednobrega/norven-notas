@@ -1,0 +1,526 @@
+:root {
+  --surface: #fff;
+  --raised: #f6f9fd;
+  --canvas: #f5f7fa;
+  --field: #f5f7fa;
+  --line: #dfe6ee;
+  --ink: #152235;
+  --muted: #53667e;
+  --copy: #40556d;
+  --icon: #6a7f98;
+  --accent: #1555b2;
+  --accent-soft: #e5efff;
+  --field-line: #b7d2f4;
+  --progress-rail: #e5edf5;
+  --primary: #1761ce;
+  --primary-hover: #094ba8;
+  --hover: #edf4fc;
+  --shade: #142a4459;
+  --danger: #b2394e;
+  --success: #296747;
+  --horizon: url("./horizon.svg");
+  --sky: 16 45 73;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #101217;
+  --raised: #191d24;
+  --canvas: #08090b;
+  --field: #181b21;
+  --line: #272c35;
+  --ink: #f3f6fb;
+  --muted: #a1aabb;
+  --copy: #c6cfdc;
+  --icon: #a5b4c5;
+  --accent: #82b8ff;
+  --accent-soft: #172b45;
+  --field-line: #294d7a;
+  --progress-rail: #313947;
+  --primary: #2469dc;
+  --primary-hover: #175dc8;
+  --hover: #1b232e;
+  --shade: #02060bc2;
+  --danger: #ff8796;
+  --success: #70d8aa;
+  --horizon: url("./night.svg");
+  --sky: 13 31 53;
+}
+.elo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 28px;
+  letter-spacing: -1.3px;
+  color: var(--ink);
+  font-weight: 790;
+  line-height: 1;
+}
+.elo-brand img {
+  border-radius: 26%;
+  box-shadow: 0 3px 8px #031f5014;
+}
+.elo-theme-toggle,
+.theme-choice {
+  min-width: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0;
+  color: var(--copy);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 11px;
+}
+.elo-theme-toggle {
+  margin-right: -12px;
+}
+.elo-theme-toggle:hover,
+.theme-choice:hover,
+.elo-app .secondary:hover {
+  background-color: var(--hover);
+  color: var(--accent);
+}
+.theme-settings {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.theme-settings h3 {
+  margin: 0;
+  font-weight: 650;
+  color: var(--ink);
+}
+.theme-choices {
+  display: flex;
+  gap: 8px;
+}
+.theme-choice {
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 110px;
+  gap: 7px;
+}
+.theme-choice[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.elo-app .elo-new,
+.elo-app .primary {
+  color: white;
+  background-color: var(--primary);
+}
+.elo-app .primary:hover {
+  background-color: var(--primary-hover);
+}
+.elo-app .modal > header h2 {
+  color: var(--ink);
+  font-weight: 670;
+}
+.elo-app .modal .form .fine,
+.elo-app .form .import-option small,
+.elo-app .form .storage-stats {
+  font-size: 12px;
+}
+.elo-app .form .import-option {
+  font-size: 14px;
+}
+.elo-app .form .import-option:hover {
+  border-color: var(--field-line);
+  background: var(--hover);
+}
+.elo-theme-toggle:focus-visible,
+.theme-choice:focus-visible {
+  outline-color: var(--accent);
+}
+.elo-app .swatch[aria-pressed="true"] {
+  color: #0b223e;
+}
+.elo-app .swatch.color-slate {
+  color: white;
+}
+.elo-app input[type="checkbox"],
+.elo-app progress {
+  accent-color: var(--primary);
+}
+.elo-app .qr-area img,
+.elo-app .qr-area canvas {
+  background: white;
+}
+[data-theme="dark"] .elo-today {
+  box-shadow: inset 0 0 0 1px #ffffff0a;
+}
+[data-theme="dark"] .elo-card {
+  --tag-ink: #c3d1e4;
+  background: #14171d;
+  border-color: #292e37;
+}
+[data-theme="dark"] .tone-purple {
+  --tag-ink: #99c5ff;
+  background: #111e30;
+  border-color: #243b5a;
+}
+[data-theme="dark"] .tone-peach {
+  --tag-ink: #b8cbe8;
+  background: #181d26;
+  border-color: #2e3746;
+}
+[data-theme="dark"] .tone-green {
+  --tag-ink: #85dbd0;
+  background: #0f2226;
+  border-color: #1b3c40;
+}
+[data-theme="dark"] .tone-blue {
+  --tag-ink: #96d9f2;
+  background: #11212b;
+  border-color: #213d50;
+}
+[data-theme="dark"] .tone-slate {
+  --tag-ink: #c9d8ed;
+  background: #202630;
+  border-color: #344051;
+}
+[data-theme="dark"] .tone-landscape {
+  --tag-ink: #9dd5f5;
+  background: #101e2b url("./valley-night.svg") right bottom/100% 43% no-repeat;
+  border-color: #20374b;
+}
+[data-theme="dark"] .rows .tone-landscape {
+  background: #101e2b;
+}
+[data-theme="dark"] .elo-card.tone-landscape .elo-tags span {
+  background: #1d384d;
+}
+[data-theme="dark"] .elo-card.tone-landscape footer {
+  color: #c4d6e9;
+}
+[data-theme="dark"] .elo-card:hover,
+[data-theme="dark"] .elo-card:focus-within {
+  border-color: #436186;
+  box-shadow: 0 5px 20px #0002;
+}
+[data-theme="dark"] .elo-card-head button svg.lucide-notebook,
+[data-theme="dark"] .elo-nav button svg.lucide-notebook {
+  filter: brightness(1.55) saturate(0.85);
+}
+[data-theme="dark"] .elo-star[aria-pressed="true"],
+[data-theme="dark"] .elo-star:hover {
+  color: #ffbf55;
+}
+[data-theme="dark"] .elo-checks progress::-webkit-progress-value {
+  background: #6da8f6;
+}
+[data-theme="dark"] .elo-dropdown {
+  background: var(--raised);
+  box-shadow: 0 10px 42px #0007;
+}
+[data-theme="dark"] .elo-dropdown button:hover {
+  background-color: #263141;
+}
+[data-theme="dark"] .elo-shade {
+  background: var(--shade);
+}
+[data-theme="dark"] .elo-app .swatch {
+  border-color: #5e7492;
+}
+[data-theme="dark"] .elo-app .modal {
+  box-shadow: 0 25px 80px #0009;
+}
+[data-theme="dark"] .elo-app .elo-profile .user-initials {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+[data-theme="dark"] .elo-order select,
+[data-theme="dark"] .elo-tag-filter select {
+  background: var(--raised);
+  color: var(--ink);
+}
+@media (max-width: 840px),
+  (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  .elo-theme-toggle {
+    margin-right: 0;
+  }
+}
+@media (max-width: 620px) {
+  .elo-theme-toggle {
+    min-width: 36px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+  }
+  .elo-top {
+    gap: 5px;
+  }
+  .theme-settings {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .theme-choice {
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: 370px) {
+  .elo-top .elo-search {
+    padding: 0 7px;
+  }
+  .elo-search input::placeholder {
+    font-size: 13px;
+  }
+}
+.elo-app :is(.tags input, .checklist input:not([type="checkbox"])) {
+  background: transparent;
+  color: var(--ink);
+  min-width: 0;
+}
+.elo-app :is(.tags input, .checklist input)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.elo-app .tags input:focus {
+  background-color: var(--raised);
+  border-radius: 6px;
+  outline: 1px solid var(--field-line);
+}
+.elo-app .checklist input:not([type="checkbox"]):focus {
+  border-color: var(--accent);
+}
+
+.settings-content:not([hidden]) {
+  display: grid;
+  gap: 18px;
+}
+.settings-sections {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--canvas);
+}
+.settings-sections button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 10px 2px;
+  color: var(--muted);
+  justify-content: center;
+}
+.settings-sections button:hover {
+  color: var(--ink);
+}
+.settings-sections button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.export-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--accent-soft);
+  padding: 16px 18px;
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.export-tip svg {
+  flex: none;
+  color: var(--accent);
+}
+.export-tip p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--copy);
+  margin: 5px 0 0;
+}
+@media (max-width: 420px) {
+  .settings-sections button {
+    font-size: 12px;
+  }
+}
+
+.elo-app .integrity {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.elo-app .integrity[data-ok="true"] {
+  color: var(--success);
+}
+.elo-app .storage-card > div {
+  min-width: 0;
+  flex: 1;
+}
+.elo-app .storage-stats {
+  gap: 6px 12px;
+}
+.elo-app .storage-card > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.elo-app .import-option > svg:first-child {
+  color: var(--accent);
+}
+.elo-app .form .import-option span {
+  font-weight: 600;
+  color: var(--ink);
+}
+.elo-app .form .import-option small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.elo-app .editor-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--surface);
+  margin-bottom: -24px;
+  padding: 15px 0 20px;
+}
+.elo-app .modal.wide {
+  scroll-padding: 88px 0 95px;
+}
+.elo-app .media img {
+  max-height: 240px;
+}
+@media (max-width: 700px) {
+  .elo-app .editor-footer {
+    margin-bottom: -18px;
+    padding: 10px 0 14px;
+  }
+  .elo-app .modal.wide {
+    scroll-padding: 76px 0 130px;
+  }
+  .elo-app .media img {
+    max-height: 176px;
+  }
+}
+@media (max-height: 520px) {
+  .elo-app .editor-footer {
+    position: static;
+  }
+}
+
+@media (pointer: coarse) {
+  .elo-app .overlay {
+    top: var(--visible-top, 0px);
+    bottom: auto;
+    height: var(--visible-height, 100dvh);
+    padding: max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  .elo-app .overlay .modal {
+    max-height: 100%;
+    overscroll-behavior: contain;
+  }
+  .elo-app .overlay.compact-viewport .editor-footer {
+    position: static;
+  }
+  .elo-app .overlay.compact-viewport .modal.wide {
+    scroll-padding: 52px 0 10px;
+  }
+  .elo-app .overlay.compact-viewport .modal > header {
+    padding-block: 5px;
+  }
+  .elo-app .overlay.compact-viewport .editor-text {
+    min-height: 110px;
+    height: 40dvh;
+  }
+  .elo-app .modal input:not([type="checkbox"]),
+  .elo-app .modal select {
+    font-size: 16px;
+  }
+  .elo-app .modal :is(.icon-btn, .primary, .secondary, .text-btn),
+  .elo-app .settings-sections button {
+    min-height: 44px;
+  }
+  .elo-app .modal .icon-btn {
+    min-width: 40px;
+  }
+  .elo-app .editor-footer .secondary {
+    padding-inline: 5px;
+  }
+  .elo-app .elo-sidebar.opened {
+    overscroll-behavior: contain;
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+  .elo-app .elo-sidebar.opened .elo-nav button {
+    min-height: 44px;
+  }
+  .elo-app .elo-top {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  }
+  .elo-app .elo-main {
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  }
+  .elo-app .editor-top > span {
+    max-width: 100%;
+  }
+  .elo-app .checklist .text-btn {
+    font-size: 14px;
+    color: var(--accent);
+  }
+  .elo-app .checklist input[type="checkbox"] {
+    width: 21px;
+    height: 21px;
+  }
+  .elo-app .elo-today button {
+    min-height: 30px;
+  }
+  .elo-app .elo-theme-toggle,
+  .elo-app .elo-drawer-toggle {
+    min-height: 44px;
+  }
+  .elo-app .elo-card-head :is(.elo-star, .elo-more) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 620px) {
+  .native-mobile .elo-app .editor-footer {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .native-mobile .elo-app .editor-footer > .secondary {
+    grid-column: 1/4;
+  }
+  .native-mobile .elo-app .editor-footer .primary {
+    grid-column: 4/7;
+  }
+  .native-mobile .elo-app .editor-footer > div > .secondary {
+    grid-column: span 2;
+  }
+}
+@media (pointer: coarse) and (max-width: 345px) {
+  .elo-app .editor-tools > span {
+    display: none;
+  }
+  .elo-app .editor-tools {
+    justify-content: space-between;
+  }
+  .elo-app .editor-tools .colors {
+    gap: 11px;
+  }
+  .elo-app .editor-top select {
+    width: 100%;
+  }
+}
+
+/* Keep the save confirmation away from export and finish actions. */
+.elo-app:has(.editor) .toast {
+  bottom: auto;
+  top: calc(64px + env(safe-area-inset-top));
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+.elo-app:has(.editor) .toast button { pointer-events: auto; }

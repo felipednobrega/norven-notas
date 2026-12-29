@@ -1,0 +1,10 @@
+{
+  "appId": "com.elo.notas",
+  "appName": "Nórven",
+  "webDir": "dist",
+  "backgroundColor": "#08090b",
+  "server": { "androidScheme": "https", "iosScheme": "capacitor" },
+  "ios": { "contentInset": "automatic", "backgroundColor": "#08090b" },
+  "android": { "backgroundColor": "#08090b", "allowMixedContent": false },
+  "plugins": { "CapacitorSQLite": { "iosDatabaseLocation": "Library/CapacitorDatabase", "iosIsEncryption": false, "androidIsEncryption": false } }
+}
