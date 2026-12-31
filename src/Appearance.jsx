@@ -54,43 +54,33 @@ export function ThemeToggle({ theme, setTheme }) {
     </button>
   );
 }
-export function AppearanceSettings({ theme, setTheme, density, setDensity }) {
-  return (
-    <>
-    <section className="theme-settings" aria-labelledby="appearance-title">
-      <h3 id="appearance-title">Aparência</h3>
-      <div
-        className="theme-choices"
-        role="group"
-        aria-label="Tema do aplicativo"
-      >
-        {[
-          ["dark", "Preto", Moon],
-          ["light", "Claro", Sun],
-        ].map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            className="theme-choice"
-            data-theme-choice={id}
-            aria-pressed={theme === id}
-            onClick={() => setTheme(id)}
-          >
-            <Icon size={18} />
-            {label}
-            {theme === id && <Check size={17} />}
-          </button>
-        ))}
+// Miniaturas locais, sem requisições ou imagens das notas reais.
+export function AppearanceSettings({theme,setTheme,density,setDensity}){
+  return <>
+    <section className="prefs-appearance">
+      <h3>Aparência</h3>
+      <p>Escolha como suas notas aparecem neste aparelho.</p>
+      <div className="prefs-themes" role="group" aria-label="Tema do aplicativo">
+        {[['dark','Preto',Moon],['light','Claro',Sun]].map(([key,label,Icon])=>
+          <button key={key} type="button" data-theme-choice={key}
+            aria-pressed={theme===key} onClick={()=>setTheme(key)}>
+            <span className="prefs-preview" aria-hidden="true">
+              <i/><span><b/><span><i/><i/><i/></span></span>
+            </span>
+            <span className="prefs-choice"><Icon size={17}/>{label}
+              <i>{theme===key&&<Check size={13} strokeWidth={3}/>}</i>
+            </span>
+          </button>)}
       </div>
     </section>
     <label className="nv-density">
       <span>Densidade das notas</span>
-      <select value={density} onChange={e=>setDensity(e.target.value)}>
+      <select aria-label="Densidade das notas" value={density} onChange={e=>setDensity(e.target.value)}>
         <option value="compact">Compacta</option>
         <option value="normal">Normal</option>
         <option value="expanded">Expandida</option>
       </select>
+      <small>{{compact:'Mais notas na tela, com menos texto.',normal:'Equilíbrio entre espaço e conteúdo.',expanded:'Mais linhas de texto em cada cartão.'}[density]}</small>
     </label>
-    </>
-  );
+  </>
 }

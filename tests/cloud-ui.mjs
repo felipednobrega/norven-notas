@@ -9,7 +9,7 @@ try{
  await page.setRequestInterception(true)
  const user={id:'b5ca6b33-ad99-41f5-bd6b-ab0230b884cc',email:'test@example.org'}
  const second={id:'516ba37b-9934-41e5-af4b-6071efb15023',email:'second@example.org'}
- let active='',secondState={}
+ let active='',secondState={},onPhone=[],onComputer=[]
  await page.exposeFunction('changeSpace',async id=>{
    active=id
    return id===user.id?state:id===second.id?secondState:{}
@@ -55,12 +55,15 @@ try{
      return json(remote?[remote]:[])
    }
    const sample={format:'elo-mobile',version:1,created_at:1,tables:{notebooks:[],notes:[],messages:[],reminders:[],user_profile:[]},media:[]}
-   if(p==='/api/backup/portable'||p.startsWith('/storage/')&&r.method()==='GET')return json(sample)
-   if(p==='/api/backup/merge'){restored=true;return json({added:1})}
+   if(p==='/api/backup/portable'||p.startsWith('/storage/')&&r.method()==='GET'){
+     if(active===user.id)sample.tables.notes=p==='/api/backup/portable'?onComputer:onPhone
+     return json(sample)
+   }
+   if(p==='/api/backup/merge'){restored=true;onComputer=JSON.parse(r.postData()).tables.notes;return json({added:1})}
    if(p==='/api/backup')return r.respond({headers:{'content-disposition':'attachment'},body:'test'})
    if(p.startsWith('/storage/')){if(!p.includes('part-'))copies++;return json({Key:'test'})}
    if(p==='/api/state')return json({notebooks:[{id:'personal',name:'Pessoal'}],counts:{},tags:[],pending:0,rules:[],chats:[],whatsapp:{}})
-   if(p==='/api/notes')return json({notes:[]})
+   if(p==='/api/notes')return json({notes:active===user.id?onComputer.map(n=>({...n,tags:[]})):[]})
    if(p==='/api/reminders')return json([])
    if(p.startsWith('/api/'))return json({})
    if(url.hostname==='127.0.0.1')return r.continue()
@@ -143,6 +146,39 @@ try{
  await page.reload()
  await page.waitForFunction(()=>!document.querySelector('.nv-login'))
  assert.equal(restored,false)
+ // O botão precisa conferir o conteúdo mesmo quando o número da revisão bate.
+ const button='button[aria-label="Atualizar"]'
+ for(const width of [320,390,768,1280]){
+   await page.setViewport({width,height:800})
+   await page.waitForSelector(button,{visible:true})
+   assert.ok(await page.$eval('.elo-top',el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ await page.waitForFunction(selector=>!document.querySelector(selector).disabled,{},button)
+ await page.waitForSelector('.elo-profile',{visible:true})
+ await page.click('.elo-profile')
+ await page.waitForSelector('[data-section="profile"][aria-pressed="true"]')
+ await page.click('[data-section="account"]')
+ await page.waitForSelector('.nv-account',{visible:true})
+ for(const width of [320,390,768,1280]){
+   await page.setViewport({width,height:740})
+   assert.ok(await page.$eval('.prefs-body',el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('.nv-settings',{hidden:true})
+ const priorCheck=remote.revision
+ await page.click(button)
+ await visible('Sem diferenças nas notas')
+ await page.setViewport({width:320,height:740})
+ onPhone=[{id:'remote',title:'Recebida do celular',notebook_id:'personal',content:'texto',kind:'text',tags:'[]',color:'blue',created_at:1,updated_at:2}]
+ await page.click(button)
+ await visible('Dados recebidos')
+ await visible('Recebida do celular')
+ assert.equal(onComputer.length,1)
+ await page.setViewport({width:1280,height:800})
+ restored=false
+ onComputer=[]
+ assert.equal(remote.revision,priorCheck)
+ assert.equal(copies,1)
  state={}
  await page.reload()
  await page.waitForFunction(()=>document.body.innerText.includes('Vincular e recuperar'))
@@ -235,4 +271,4 @@ try{
  assert.equal(JSON.stringify(state),before)
  assert.deepEqual(errors,[])
  console.log('Cota 429, duplo envio, cadastro direto sem vínculo, confirmação, login, recuperação, abertura offline, reenvio e saída simulados OK')
-} catch(err){for(const page of await browser.pages()) console.log(await page.evaluate(()=>document.body.innerText.slice(0,600)));throw err}finally{await browser.close();server.httpServer.close()}
+} catch(err){for(const page of await browser.pages()) console.log(await page.evaluate(()=>document.body.innerText.slice(0,600)).catch(()=>page.url()));throw err}finally{await browser.close();server.httpServer.close()}

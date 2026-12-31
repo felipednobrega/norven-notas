@@ -1,4 +1,4 @@
-import {syncInsert,keepVersion,extras,extraColumns,validParent,parents,history,edits} from '../../server/organize.js';
+import {portableColumns,syncInsert,keepVersion,extras,extraColumns,validParent,parents,history,edits} from '../../server/organize.js';
 import {createReminderStore,reminderSchema,reminderColumns,validateReminder,mapReminder} from '../reminders/model.js';
 import {profileSchema,profileColumns,validateProfile,emptyProfile} from '../profile/model.js';
 import { Capacitor } from '@capacitor/core';
@@ -44,12 +44,14 @@ const q = async (sql, values = []) => (await connection.query(sql, values)).valu
 const one = async (sql, values = []) => (await q(sql, values))[0];
 const run = (statement, values = []) => connection.run(statement, values, false);
 const serial = fn => { const result = tail.catch(() => {}).then(async () => { await initMobileStorage(); return web ? connection.operation(fn) : fn(); }); tail = result; return result; };
-const changed = () => {window.dispatchEvent(new CustomEvent('elo-mobile-changed'));window.dispatchEvent(new CustomEvent('elo-data-changed'));};
+let generation=0;
+const changed = () => {generation++;window.dispatchEvent(new CustomEvent('elo-mobile-changed'));window.dispatchEvent(new CustomEvent('elo-data-changed'));};
 async function atomic(fn) {
   await connection.beginTransaction();
   try { const result = await fn(); await connection.commitTransaction(); return result; }
   catch (error) { await connection.rollbackTransaction(); throw error; }
 }
+// Uma abertura por espaço. Não varrer a pasta de mídia na inicialização.
 export async function initMobileStorage() {
   if (opening) return opening;
   opening = (async () => {
@@ -92,6 +94,7 @@ export async function initMobileStorage() {
   });
   return opening;
 }
+// Troca de usuário passa pela mesma fila das escritas e fecha a conexão anterior.
 export function selectMobileSpace(next) {
   if(typeof next!=='string'||(next!==''&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(next)))throw Error('Conta inválida')
   // Serialize switches with local reads and writes. No old media URI can be reused.
@@ -274,6 +277,8 @@ async function route(p,params,method,b,raw) {
   if(p==='/backup/merge'&&method==='POST'){
     const state=JSON.parse((await one('SELECT value FROM settings WHERE key=?',['norven_cloud']))?.value||'{}');
     if(!b.owner||b.owner!==state.owner)fail('Conta diferente da conta local.');
+    // A fila serial impede que outra gravação entre após esta verificação.
+    if(b.expectedGeneration!=null&&b.expectedGeneration!==generation)fail('retry');
     return restoreData(b,true);
   }
   if(p==='/backup'&&method==='GET')return backupData(params.has('metadata'));
@@ -305,21 +310,18 @@ async function insertMessage(m){
   const path=m.media_path&&/^[a-zA-Z0-9_-]{1,100}$/.test(m.media_path)?m.media_path:null;
   return run('INSERT OR IGNORE INTO messages(id,chat_id,sender,body,type,from_me,sent_at,media_path,media_name,media_mime,created_at,search_text) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',[m.id,m.chat_id,m.sender||'Contato',m.body||'',m.type||'chat',m.from_me?1:0,Number(m.sent_at),path,m.media_name||null,m.media_mime||null,m.created_at||now(),fold((m.sender||'')+' '+(m.body||''))]);
 }
-const tableColumns={
-  user_profile:profileColumns,
-  notebooks:['id','name','color','created_at'],chats:['id','name','is_group','updated_at'],
-  notes:['id','notebook_id','title','content','kind','color','tags','favorite','archived','deleted','source_chat_id','created_at','updated_at','search_text'],
-  messages:['id','chat_id','sender','body','type','from_me','sent_at','media_path','media_name','media_mime','created_at','search_text'],
-  note_messages:['note_id','message_id'],dismissed_messages:['message_id'],reminders:reminderColumns,attachments:['id','note_id','name','mime','size','created_at'],...extraColumns
-};
+const tableColumns=portableColumns(profileColumns,reminderColumns,true);
+// A auditoria lê as tabelas sem abrir anexos. O envio completo inclui os arquivos.
 async function backupData(metadata=false){
   const tables={};for(const table of Object.keys(tableColumns))tables[table]=await q('SELECT '+tableColumns[table].join(',')+' FROM '+table);
-  if(metadata)return {tables};
+  if(metadata)return {tables,generation};
   const fileIds=[...new Set([...tables.attachments.map(a=>a.id),...tables.messages.map(m=>m.media_path).filter(Boolean)])];
   let total=0;const existingIds=[];for(const id of fileIds){let stat;try{stat=await mediaFiles.stat({directory:Directory.Data,path:mediaPath(id)});}catch{continue;}total+=stat.size;existingIds.push(id);if(total>64*1024*1024)fail('O backup móvel inclui no máximo 64 MB de anexos. Exporte arquivos separadamente ou use o backup no computador.');}
   const media=[];for(const id of existingIds){const file=await mediaFiles.readFile({directory:Directory.Data,path:mediaPath(id)});media.push({id,base64:typeof file.data==='string'?file.data:await fileBase64(file.data)});}
   return{format:'elo-mobile',version:1,created_at:now(),tables,media};
 }
+// Importação manual preserva registros existentes. Somente a rota autenticada
+// de mesclagem pode atualizar linhas existentes e reorganizar vínculos.
 async function restoreData(data,merge=false){
   if(data?.format!=='elo-mobile'||data.version!==1||!data.tables||!Array.isArray(data.media))fail('Use um backup Nórven móvel versão 1. Backups ZIP do computador devem ser importados no computador.');
   for(const table of Object.keys(extraColumns))data.tables[table]??=[];

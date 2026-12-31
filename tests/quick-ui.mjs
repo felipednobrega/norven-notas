@@ -60,7 +60,7 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   if(width===390||width===1280)await shot('quick-'+width)
  }
- await click('.elo-profile')
+ await click('.elo-profile'); await click('[data-section="general"]');
  await page.waitForSelector('.nv-density select')
  await page.select('.nv-density select','expanded')
  await click('.modal>header button')
@@ -68,7 +68,7 @@ try{
  await page.waitForSelector('.elo-grid[data-density=expanded] .elo-card')
  for(const mode of ['compact','normal','expanded']){
    await page.setViewport({width:1024,height:768})
-   await click('.elo-profile')
+   await click('.elo-profile'); await click('[data-section="general"]');
    await page.waitForSelector('.nv-density select')
    await page.select('.nv-density select',mode)
    await click('.modal>header button')

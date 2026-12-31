@@ -25,6 +25,21 @@ export function validParent(books,id,parent){
 export const parents='SELECT b.id,f.parent_id FROM notebooks b LEFT JOIN folders f ON f.book_id=b.id'
 export const history='SELECT id,title,content,kind,saved_at FROM revisions WHERE note_id=? ORDER BY saved_at DESC,rowid DESC LIMIT 10'
 
+// Contrato comum dos dois SQLite. A ordem respeita as chaves estrangeiras.
+// Não aceitar nomes de tabelas ou colunas fornecidos por um arquivo externo.
+export function portableColumns(profileColumns,reminderColumns,indexed=false){
+  const tables={
+    notebooks:['id','name','color','created_at'],chats:['id','name','is_group','updated_at'],
+    notes:['id','notebook_id','title','content','kind','color','tags','favorite','archived','deleted','source_chat_id','created_at','updated_at'],
+    messages:['id','chat_id','sender','body','type','from_me','sent_at','media_path','media_name','media_mime','created_at'],
+    attachments:['id','note_id','name','mime','size','created_at'],note_messages:['note_id','message_id'],
+    dismissed_messages:['message_id'],user_profile:profileColumns,reminders:reminderColumns,...extraColumns
+  }
+  // O Windows usa FTS5. No celular a busca normalizada é reconstruída no destino.
+  if(indexed)for(const key of ['notes','messages'])tables[key].push('search_text')
+  return tables
+}
+
 // Only the adapters' fixed column lists may be passed here.
 export function syncInsert(table,cols){
   const values=' INTO '+table+'('+cols.join(',')+') VALUES('+cols.map(()=>'?').join(',')+')'

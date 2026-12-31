@@ -152,9 +152,9 @@ try {
     await tap(".elo-profile");
     await page.waitForSelector(".profile-fields");
     await scan("profile");
-    await tap(".settings-sections button:nth-child(2)");
+    await tap('[data-section=files]');
     await scan("files");
-    await tap(".settings-sections button:nth-child(3)");
+    await tap('[data-section=connect]');
     await scan("connections");
     await close();
     await page.close();

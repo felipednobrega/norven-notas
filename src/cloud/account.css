@@ -25,3 +25,12 @@
 .nv-login button:disabled,.nv-account button:disabled{opacity:.65;cursor:default}
 .nv-account{padding:20px 0;overflow-wrap:anywhere;line-height:1.6}
 @media(max-height:680px){.nv-login header{height:64px}.nv-login h1{margin-top:15px}.nv-login form{padding-bottom:10px}.nv-login label{margin-top:10px}}
+
+/* A ação de rede ocupa o espaço do indicador local. No celular preserva a busca. */
+.elo-top .nv-refresh{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;margin-left:auto;min-width:40px;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--field);color:var(--ink);font:inherit;font-size:14px}
+.elo-top .nv-refresh:not(:disabled):hover{background:var(--accent-soft)}
+.elo-top .nv-refresh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.elo-top .nv-refresh:disabled{cursor:progress}
+.elo-top .nv-refresh+.elo-theme-toggle{margin-left:0}
+@media(max-width:1100px){.elo-top .nv-refresh span{display:none}.elo-top .nv-refresh{padding:0}}
+@media(max-width:460px){.elo-top .nv-refresh{border:0;background:transparent}.elo-top .elo-search input{min-width:0}}

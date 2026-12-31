@@ -1,3 +1,4 @@
+import {SyncButton,enabled as cloudEnabled} from './cloud/Account.jsx'
 import React, { useState, useEffect, useRef } from "react";
 import {
   Notebook,
@@ -105,6 +106,7 @@ function bookTree(books){
   return result
 }
 
+// Drawer e navegação. A biblioteca recebe os dados prontos de main.jsx.
 function Sidebar({
   profile,
   settings,
@@ -232,7 +234,7 @@ function Sidebar({
         </nav>
         <button
           className="elo-profile"
-          onClick={settings}
+          onClick={()=>settings("profile")}
           aria-label="Editar perfil"
         >
           {profile.photo || profile.nickname || profile.name ? (
@@ -319,6 +321,7 @@ function Today({ profile, nav, api, rev }) {
 }
 
 let draftWrites=Promise.resolve()
+// O rascunho fica no dispositivo até a criação da nota definitiva.
 function QuickNote({create, drafts, destination, empty, onImport, api, toast}) {
   const path="/drafts/"+encodeURIComponent(destination)
   const touched=useRef(false)
@@ -470,6 +473,7 @@ function Checklist({ note, modify, api, toast }) {
     </div>
   );
 }
+// Cartão compartilhado por lista e grade. Mutações seguem pelo callback modify.
 function NoteCard({
   note: n,
   notebook,
@@ -746,10 +750,10 @@ export default function Library(props) {
               )}
             </label>
           )}
-          <span className="elo-local">
+          {cloudEnabled ? <SyncButton toast={toast} refresh={props.refresh}/> : <span className="elo-local">
             <HardDrive size={16} />
             Armazenamento local
-          </span>
+          </span>}
           <ThemeToggle {...props.appearance} />
           <div className="elo-new" data-popover>
             <button

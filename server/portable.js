@@ -1,17 +1,11 @@
 import {readFileSync,statSync,writeFileSync,unlinkSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {isSample,transaction} from './database.js'
-import {extraColumns,syncInsert,keepVersion} from './organize.js'
+import {portableColumns,extraColumns,syncInsert,keepVersion} from './organize.js'
 import {profileColumns,validateProfile} from '../src/profile/model.js'
 import {reminderColumns,validateReminder,mapReminder} from '../src/reminders/model.js'
 
-const columns={
-  notebooks:['id','name','color','created_at'],chats:['id','name','is_group','updated_at'],
-  notes:['id','notebook_id','title','content','kind','color','tags','favorite','archived','deleted','source_chat_id','created_at','updated_at'],
-  messages:['id','chat_id','sender','body','type','from_me','sent_at','media_path','media_name','media_mime','created_at'],
-  attachments:['id','note_id','name','mime','size','created_at'],note_messages:['note_id','message_id'],
-  dismissed_messages:['message_id'],user_profile:profileColumns,reminders:reminderColumns,...extraColumns
-}
+const columns=portableColumns(profileColumns,reminderColumns)
 function mediaIds(t){
   const ids=new Set([...t.attachments.map(a=>a.id),...t.messages.map(m=>m.media_path).filter(Boolean)])
   for(const id of ids)if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id))throw Error('media')
@@ -75,10 +69,13 @@ export function mergeSnapshot(db,dir,data){
   }
 }
 
-export function installPortable(app,db,dir,binding,notify){
-  app.get('/api/backup/portable',(req,res)=>res.json(snapshot(db,dir,req.query.metadata==='1')))
+export function installPortable(app,db,dir,binding,notify,generation){
+  app.get('/api/backup/portable',(req,res)=>res.json(req.query.metadata==='1'?{...snapshot(db,dir,true),generation:generation()}:snapshot(db,dir)))
   app.post('/api/backup/merge',(req,res)=>{
     if(!req.body?.owner||req.body.owner!==binding().owner)return res.sendStatus(409)
+    // Rejeita um plano de mesclagem obsoleto se o editor gravou durante a comparação.
+    if(req.body.expectedGeneration!=null&&req.body.expectedGeneration!==generation())
+      return res.status(409).json({error:'retry'})
     mergeSnapshot(db,dir,req.body)
     notify()
     res.json({ok:true})

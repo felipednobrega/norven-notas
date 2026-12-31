@@ -1,4 +1,4 @@
-import {extras,extraColumns,validParent,parents,history,edits} from './organize.js';
+import {portableColumns,extras,extraColumns,validParent,parents,history,edits} from './organize.js';
 import {installPortable} from './portable.js';
 import express from 'express';
 import multer from 'multer';
@@ -20,6 +20,8 @@ import { createSyncRouter, startSyncService } from './sync-service.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const baseDir = process.env.ELO_DATA_DIR || join(root, 'data');
 let server;
+// Um roteador por biblioteca. Nunca reutilizar db, pasta de mídia ou listeners
+// da conta anterior após a troca de espaço.
 async function openSpace(scope){
 const dataDir = scope ? join(baseDir,'accounts',scope) : baseDir;
 for (const dir of ['media','temp']) mkdirSync(join(dataDir, dir), { recursive: true });
@@ -31,7 +33,8 @@ CREATE TABLE IF NOT EXISTS attachments(id TEXT PRIMARY KEY,note_id TEXT NOT NULL
 CREATE INDEX IF NOT EXISTS attachments_note ON attachments(note_id);`);
 const app = express.Router();
 const clients = new Set();
-function emit(event, value) { for (const client of clients) client.write(`event: ${event}\ndata: ${JSON.stringify(value)}\n\n`); }
+let generation=0;
+function emit(event, value) { if(event==='changed')generation++; for (const client of clients) client.write(`event: ${event}\ndata: ${JSON.stringify(value)}\n\n`); }
 const reminderStore=installReminderRoutes(app,db,emit);
 installProfileRoutes(app,db,emit);
 const wa = new WhatsAppService(db, dataDir, emit);
@@ -79,7 +82,7 @@ app.post('/api/drafts/:id',(req,res)=>{
   res.json({ok:true})
 })
 app.get('/api/notes/:id/history',(req,res)=>res.json(db.prepare(history).all(req.params.id)))
-installPortable(app,db,join(dataDir,'media'),binding,notify);
+installPortable(app,db,join(dataDir,'media'),binding,notify,()=>generation);
 app.get('/api/cloud-state', (req,res)=>res.json(binding()));
 app.get('/api/local-content',(_req,res)=>res.json({exists:!scope&&!binding().owner&&
   ['notes','messages','attachments','user_profile','reminders','local_drafts'].some(t=>!!db.prepare('SELECT 1 FROM '+t+' LIMIT 1').get())}));
@@ -295,6 +298,7 @@ app.get('/api/storage',(req,res)=>{
   const size=db.prepare('PRAGMA page_count').get().page_count*db.prepare('PRAGMA page_size').get().page_size;
   res.json({bytes:size,messages:db.prepare('SELECT COUNT(*) AS n FROM messages').get().n,notes:db.prepare('SELECT COUNT(*) AS n FROM notes').get().n,integrity:db.prepare('PRAGMA quick_check').get().quick_check,location:dataDir});
 });
+// Exportação manual .elo (ZIP). A sincronização JSON está em portable.js.
 app.get('/api/backup',async(req,res,next)=>{
   const snapshot=join(dataDir,'temp',randomUUID()+'.sqlite');
   try{
@@ -334,7 +338,7 @@ app.post('/api/backup/restore',restoreUpload.single('file'),async(req,res)=>{
         added++;
       }
     }
-    const tables={notebooks:['id','name','color','created_at'],chats:['id','name','is_group','updated_at'],notes:['id','notebook_id','title','content','kind','color','tags','favorite','archived','deleted','source_chat_id','created_at','updated_at'],messages:['id','chat_id','sender','body','type','from_me','sent_at','media_path','media_name','media_mime','created_at'],attachments:['id','note_id','name','mime','size','created_at'],note_messages:['note_id','message_id'],dismissed_messages:['message_id'],user_profile:profileColumns,reminders:reminderColumns,...extraColumns};
+    const tables=portableColumns(profileColumns,reminderColumns);
     transaction(db,()=>{for(const [table,cols]of Object.entries(tables)){
       if(extraColumns[table]&&!source.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table))continue;
       if(table==='user_profile'&&!source.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='user_profile'").get())continue;

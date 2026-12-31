@@ -2,6 +2,14 @@
 
 Este arquivo guarda a lista de melhorias pesquisadas e o andamento de cada etapa. Ao consultar o que falta, comece por validações pendentes e itens parciais, depois pelas prioridades média e baixa. As etapas futuras ainda não têm data de entrega.
 
+## Estado local após 1.6.5 · sem publicação
+
+- [x] Na 1.6.5, biblioteca e perfil compartilhados por UUID. Recuperação da foto e de notas do celular confirmada no notebook. O limite de 45 MiB permanece.
+- [x] Em desenvolvimento, ação Atualizar no cabeçalho, comparação do conteúdo por campo, contagens e verificação de alterações sem aviso da interface.
+- [x] Módulos separados para o editor, os controles, API local e sincronização. Ver [mapa do código e plano de testes](ARQUITETURA.md).
+- [ ] Testar o novo fluxo no Android físico e no Windows após autorização de atualização. Testar Google com o mesmo UUID do login por senha. O provedor está habilitado em teste.
+- [ ] Reduzir a leitura de anexos nos envios. Oferecer escolha de versões conflitantes e sinalizar pendências no drawer. A reformulação visual fica para outra etapa.
+
 ## Etapa 1 · Versão de teste 1.6.0
 
 | Prioridade | Trabalho | Situação e limites |
@@ -15,7 +23,7 @@ Este arquivo guarda a lista de melhorias pesquisadas e o andamento de cada etapa
 | Alta | Notas protegidas | Implementado com senha por nova nota de texto, em Mais opções de criação. Somente o texto é cifrado. Salvar e bloquear é manual. Não há recuperação de senha. Biometria, anexos protegidos e conversão de notas existentes ficam para depois. |
 | Alta | Gravação de áudio | Implementada no editor. Parar e anexar salva o áudio. Teste com fonte simulada. Pendente verificar permissões e gravação em aparelhos físicos. |
 | Alta | Editor dividido | Implementado em janelas de pelo menos 760 × 580 px. Exibe as notas carregadas na visualização e salva antes de trocar. |
-| Alta | Transferência incremental | Implementada para backup por blocos. Mantém limite de 45 MiB e cópias separadas para celular e computador. Pendente validar restauração com conta real. Sincronização bidirecional por nota e mesclagem de conflitos ainda não existem. |
+| Alta | Transferência incremental | Implementada para backup por blocos. Na 1.6.0, celular e computador ainda tinham cópias separadas. Consulte o estado local acima. |
 
 ## Etapa 2 · Próximos passos de confiabilidade
 

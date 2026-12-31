@@ -1,6 +1,7 @@
-import {baseline,pull} from './shared.js'
+import {createSyncEngine,syncFailure} from './syncEngine.js'
 import React,{createContext,useContext,useEffect,useState} from 'react'
 import {backupQueue,vault} from './backup.js'
+import {RefreshCw,Cloud,KeyRound,LogOut,WifiOff} from 'lucide-react'
 import {Login} from './Login.jsx'
 import {callback,clearSession,friendlyError,listenForLogin,loadPreference,remember,startGoogle,storage} from './session.js'
 import './account.css'
@@ -12,6 +13,7 @@ const Context=createContext(null)
 let client,queue
 export const changed=()=>queue?.change()
 
+// O Supabase autentica. A escolha do arquivo SQLite ocorre em selectSpace.
 async function connect(){
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)||!key?.startsWith('sb_publishable_'))throw Error('config')
   const {createClient}=await import('@supabase/supabase-js')
@@ -22,18 +24,36 @@ async function connect(){
   return client
 }
 
+// O cabeçalho e a tela de conta usam a mesma fila, inclusive em toques rápidos.
+export function SyncButton({toast,refresh}){
+  const account=useContext(Context)
+  if(!account)return null
+  const update=()=>{
+    if(!account.online)return toast('Sem internet. Suas alterações ficam salvas neste aparelho.')
+    if(account.renew)return toast('Entre novamente em Conta e backup para sincronizar.')
+    account.verify(message=>{refresh();toast(message)})
+  }
+  return <button type="button" className="nv-refresh" onClick={update}
+    aria-label="Atualizar" title="Atualizar notas e perfil" disabled={account.busy}
+    aria-busy={account.saving}>
+    <RefreshCw size={17} className={account.saving?'spin':''} aria-hidden="true"/>
+    <span>{account.saving?'Conferindo…':'Atualizar'}</span>
+  </button>
+}
+
 export function AccountPanel(){
   const account=useContext(Context)
   if(!account)return <p>Backup na nuvem indisponível nesta versão. Exporte uma cópia em Arquivos antes de desinstalar.</p>
   return <section className="nv-account">
-    <h3>Conta e backup</h3><p>{account.email}</p>
+    <h3>Conta e backup</h3><p className="prefs-email">{account.online?<Cloud size={20}/>:<WifiOff size={20}/>}{account.email}</p>
     <p role="status">{account.online?account.status:'Sem internet. Suas notas ficam neste aparelho. Enviaremos as alterações quando a conexão voltar.'}</p>
+    {account.receipt&&<p>{account.receipt}</p>}
     {account.renew && <button disabled={account.busy||!account.online} onClick={account.reconnect}>Entrar para retomar o backup</button>}
     {account.error && <p role="alert">{account.error}</p>}
     {account.date && <p>Última cópia confirmada em {new Date(account.date).toLocaleString('pt-BR')}</p>}
-    <button disabled={account.busy||!account.online||account.renew} onClick={()=>queue?.check()}>Sincronizar agora</button>
-    <button disabled={account.busy||!account.online||account.renew} onClick={account.password}>Criar ou alterar senha</button>
-    <button disabled={account.busy} onClick={account.logout}>Sair ou trocar de conta</button>
+    <button className="primary" disabled={account.busy||!account.online||account.renew} onClick={()=>account.verify()}><RefreshCw size={17} className={account.saving?"spin":""}/>{account.saving?'Conferindo…':'Sincronizar agora'}</button>
+    <button disabled={account.busy||!account.online||account.renew} onClick={account.password}><KeyRound size={17}/>Criar ou alterar senha</button>
+    <button disabled={account.busy} onClick={account.logout}><LogOut size={17}/>Sair ou trocar de conta</button>
   </section>
 }
 
@@ -41,9 +61,22 @@ export function Gate({children,api,embedded}){
   const [step,set]=useState('start'),[email,address]=useState(''),[keep,setKeep]=useState(true)
   const [busy,lock]=useState(false),[error,warn]=useState(''),[status,report]=useState(''),[date,stamp]=useState()
   const [saving,working]=useState(false)
+  const [receipt,setReceipt]=useState('')
   const [online,network]=useState(navigator.onLine),[renew,reauth]=useState(false)
   const writes=React.useRef(Promise.resolve())
   const submitting=React.useRef(false)
+  const manual=React.useRef(null)
+  function verify(feedback){
+    if(!queue||manual.current)return
+    manual.current=feedback||(()=>{})
+    setReceipt('')
+    queue.check(true)
+  }
+  function finishManual(message){
+    const feedback=manual.current
+    manual.current=null
+    feedback?.(message)
+  }
   const [created,setCreated]=useState(false)
   const legacy=React.useRef({})
   const scope=React.useRef('')
@@ -101,6 +134,7 @@ export function Gate({children,api,embedded}){
     await pauseReminders()
     set('email')
   }
+  // Só vincular conteúdo sem dono com o consentimento explícito do usuário.
   async function enter(user,confirmed=false,retain=keep,includeLocal=false){
     const original=legacy.current.owner===user.id
     const target=original||includeLocal?'':user.id
@@ -150,45 +184,21 @@ export function Gate({children,api,embedded}){
     }
     try{if(localStorage.getItem(pendingKey))state.dirty=true}catch{}
     reauth(false)
+    setReceipt('')
     stamp(state.date)
     report(state.date?'Backup automático ativo':'Preparando a primeira cópia…')
-    queue=backupQueue(async()=>{
-      const {data,error}=await client.auth.getSession()
-      if(error && error.status!==400 && error.status!==401)throw error
-      if(data.session?.user?.id!==state.owner)throw Error('reauth')
-      const head=await store.head()
-      if(state.migrating){
-        const t=(await metadata()).tables
-        const existing=(!embedded||!local.ready)&&(t.notes.length||t.messages.length||t.user_profile.length||t.reminders.length||t.notebooks.length>4)
-        state={...state,dirty:!!(state.dirty||!head||existing),migrating:false}
-        if(embedded&&head&&head.revision===state.revision&&!state.dirty)state.base=await baseline(t)
-        await write(state)
-      }
-      if(!head&&state.revision)throw Error('missing')
-      if(head&&head.revision!==state.revision){
-        const base=await pull(store,head,user.id,api,metadata,state.base)
-        state={...state,base,revision:head.revision,date:head.saved_at,inFlight:null}
-        window.dispatchEvent(new Event('norven-synced'))
-        await write(state)
-      }
-
-      if(!state.dirty&&head)return head
-      const dataToSave=await snapshot().catch(e=>{if(e.message==='size'||e.message.includes('64 MB'))throw Error('size');throw e})
-      const base=await baseline(dataToSave.tables)
-      const blob=new Blob([JSON.stringify({...dataToSave,owner:user.id})],{type:'application/json'})
-      state={...state,inFlight:crypto.randomUUID(),dirty:true}
-      await write(state)
-      let saved
-      try{saved=await store.save(blob,state.revision,state.inFlight)}
-      catch(e){
-        if(e.message==='conflict'||e.code==='23505')throw Error('retry')
-        throw e
-      }
-      state={...state,base,revision:saved.revision,date:saved.saved_at,inFlight:null}
-      await write(state)
-      return saved
-    },(phase,result)=>{
+    const synchronize=createSyncEngine({
+      auth:client.auth,store,owner:user.id,api,metadata,snapshot,
+      read:()=>state,
+      persist:patch=>{
+        state={...state,...patch}
+        return write(state)
+      },
+      onMerge:()=>window.dispatchEvent(new Event('norven-synced'))
+    })
+    queue=backupQueue(synchronize,(phase,result)=>{
       working(phase==='saving')
+      if(phase==='failed')finishManual(result?.message==='reauth'?'Entre novamente para sincronizar.':syncFailure(result))
       if(result?.message==='reauth'){
         reauth(true)
         report('Confirme sua conta para enviar as alterações. As notas continuam disponíveis neste aparelho.')
@@ -202,10 +212,20 @@ export function Gate({children,api,embedded}){
           if(!state.dirty && phase==='saved')try{localStorage.removeItem(pendingKey)}catch{}
         }).catch(()=>report('Falha ao registrar o estado do backup.'))
       }
-      if(phase==='saved'){stamp(result.saved_at);reauth(false)}
+      if(phase==='saved'){
+        stamp(result.saved_at)
+        reauth(false)
+        if(result.checked&&result.counts){
+          const label=result.sent&&result.received?'Dados recebidos e enviados':result.sent?'Alterações enviadas':result.received?'Dados recebidos':'Sem diferenças nas notas'
+          const {active,archived,trash}=result.counts
+          finishManual(label+' · '+active+' ativas, '+archived+' arquivadas e '+trash+' na lixeira.')
+          setReceipt(label+' às '+new Date().toLocaleTimeString('pt-BR')+
+            ' · Ativas '+active+' · Arquivadas '+archived+' · Lixeira '+trash)
+        }
+      }
       report({pending:'Alterações aguardando envio',saving:'Sincronizando…',saved:'Backup atualizado · Dados sincronizados',
-        failed:result?.message==='size'?'Backup acima de 45 MiB. Exporte uma cópia local.':result?.message==='retry'?'Outro aparelho salvou alterações. Vamos combinar as duas versões.':'Backup pendente. Tentaremos novamente de forma automática.'}[phase])
-    },1800,()=>navigator.onLine)
+        failed:syncFailure(result)}[phase])
+    },900,()=>navigator.onLine)
     set('app')
     if(state.dirty)changed()
     queue.check()
@@ -239,12 +259,19 @@ export function Gate({children,api,embedded}){
       })
       if(disposed)unsubscribe?.()
     }).catch(()=>warn('Não foi possível abrir links neste aparelho. Reinicie o Nórven.'))
-    const retry=()=>{network(navigator.onLine);if(navigator.onLine&&!document.hidden)queue?.check()}
-    const poll=setInterval(()=>{if(!document.hidden&&navigator.onLine)queue?.check()},30000)
+    // O Android pode congelar temporizadores ao sair do app.
+    const retry=()=>{
+      network(navigator.onLine)
+      if(!navigator.onLine)return
+      if(document.hidden)queue?.flush()
+      else queue?.check()
+    }
+    const poll=setInterval(()=>{if(!document.hidden&&navigator.onLine)queue?.check()},15000)
     document.addEventListener('visibilitychange',retry)
+    window.addEventListener('focus',retry)
     window.addEventListener('online',retry)
     window.addEventListener('offline',retry)
-    return ()=>{disposed=true;clearInterval(poll);unsubscribe?.();document.removeEventListener('visibilitychange',retry);window.removeEventListener('online',retry);window.removeEventListener('offline',retry);queue?.stop()}
+    return ()=>{disposed=true;clearInterval(poll);unsubscribe?.();window.removeEventListener('focus',retry);document.removeEventListener('visibilitychange',retry);window.removeEventListener('online',retry);window.removeEventListener('offline',retry);queue?.stop()}
   },[])
   const receive=React.useRef()
   receive.current=code=>{
@@ -258,7 +285,7 @@ export function Gate({children,api,embedded}){
       await enter(data.user)
     })
   }
-  if(step==='app')return <Context.Provider value={{email,status,date,online,renew,reconnect:()=>attempt(reconnect),busy:saving||busy,logout:()=>attempt(logout),password:()=>{warn('');set('password')},error}}>{children}</Context.Provider>
+  if(step==='app')return <Context.Provider value={{email,status,date,online,renew,receipt,saving,verify,reconnect:()=>attempt(reconnect),busy:saving||busy,logout:()=>attempt(logout),password:()=>{warn('');set('password')},error}}>{children}</Context.Provider>
   async function submitOnce(form){
     if(submitting.current)return
     submitting.current=true

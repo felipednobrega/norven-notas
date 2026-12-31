@@ -1,5 +1,7 @@
 import {manifest,prepare,restore} from './parts.js'
 
+// O arquivo de índice só passa a ser visível depois que todos os blocos chegaram.
+// A condição sobre a revisão anterior impede substituir um envio concorrente.
 export function vault(client, owner, kind) {
   const bucket = client.storage.from('norven-private')
   const path = id => owner + '/' + kind + '/' + id
@@ -76,7 +78,10 @@ export function vault(client, owner, kind) {
   }
 }
 
+// dirty aqui significa trabalho da fila. O dirty persistido no banco representa
+// conteúdo local ainda não confirmado. Consultas também passam pela fila.
 export function backupQueue(save, notify, delay=12000, online=()=>true, retry=5000) {
+  let force=false
   let timer, running, disposed=false, dirty=false, failures=0, wake=false
   function schedule(ms) {
     clearTimeout(timer)
@@ -96,22 +101,27 @@ export function backupQueue(save, notify, delay=12000, online=()=>true, retry=50
     dirty=false
     wake=false
     notify('saving')
-    running=Promise.resolve().then(save).then(result=>{
+    const verify=force
+    force=false
+    running=Promise.resolve().then(()=>save({force:verify})).then(result=>{
       failures=0
       if (disposed) return
-      if (dirty) schedule(wake?0:delay)
+      if (dirty) {force=force||verify;schedule(wake?0:delay)}
       else notify('saved',result)
     }).catch(error=>{
+      force=force||verify
       dirty=true
       if (disposed) return
       notify('failed',error)
-      if (!['size','conflict','reauth'].includes(error?.message) && error?.code!=='23505')
+      if (!['size','incomplete','conflict','reauth'].includes(error?.message) && error?.code!=='23505')
         schedule(wake?0:Math.min(300000,retry*2**Math.min(failures++,7)))
     }).finally(()=>{running=null})
     return running
   }
-  function check(){
-    if(disposed||running||!online())return running
+  // Uma conferência manual deve comparar os dados mesmo com revisões iguais.
+  function check(manual=false){
+    if(disposed||!online()||running&&!manual)return running
+    force=force||manual
     dirty=true
     return flush()
   }

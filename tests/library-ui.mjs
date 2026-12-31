@@ -224,7 +224,7 @@ async function checkLibrary(page, origin) {
   await click(themeToggle);
   await assertTheme("light");
   await reloadWithTheme("light");
-  await click(".elo-profile");
+  await click(".elo-profile");; await click('[data-section="general"]');
   await assertThemeChoice("light");
   for (const theme of ["dark", "light", "dark"]) {
     await click('.modal [data-theme-choice="' + theme + '"]');

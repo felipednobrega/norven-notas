@@ -1,0 +1,138 @@
+/* A moldura fica estável ao alternar seções. Só o painel direito rola. */
+.overlay .modal.nv-settings {
+  display:flex; flex-direction:column; width:792px; height:min(576px,90dvh);
+  max-height:100%; overflow:hidden; border-radius:21px;
+  box-shadow:0 24px 90px #02091440,0 2px 6px #03091518;
+}
+.modal.nv-settings>header {padding:14px 22px 14px 27px;flex:none}
+.modal.nv-settings>header h2 {font-size:20px;letter-spacing:-.6px}
+.prefs-layout {display:grid;grid-template-columns:198px minmax(0,1fr);flex:1;min-height:0}
+.prefs-rail {background:var(--canvas);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.nv-settings .settings-sections {
+  display:flex;flex-direction:column;gap:5px;background:none;border:0;
+  padding:21px 13px;border-radius:0;
+}
+.nv-settings .settings-sections button {
+  display:flex;align-items:center;gap:12px;min-height:45px;border:1px solid transparent;
+  background:none;color:var(--copy);padding:0 13px;border-radius:11px;font-size:14px;font-weight:550
+}
+.nv-settings .settings-sections button:hover {background:var(--hover)}
+.nv-settings .settings-sections button[aria-pressed=true] {
+  background:var(--accent-soft);border-color:var(--field-line);color:var(--accent);font-weight:700
+}
+.settings-sections button i {width:6px;height:6px;background:var(--accent);border-radius:50%}
+.prefs-rail>small {display:flex;align-items:center;gap:9px;color:var(--muted);font-weight:600;padding:20px 24px;margin-top:auto}
+.prefs-version {display:none}
+.nv-settings .prefs-body {
+  padding:26px 30px;min-width:0;min-height:0;gap:16px;overflow:auto;
+  overscroll-behavior:contain;scroll-padding:20px;scrollbar-width:thin
+}
+.prefs-body>* {flex-shrink:0;min-width:0}
+.prefs-body>[hidden] {display:none}
+.modal.nv-settings .prefs-body h3 {font-size:18px;color:var(--ink);font-weight:680;letter-spacing:-.4px}
+.modal.nv-settings .prefs-body p,.prefs-body small {font-size:13px;line-height:1.55;color:var(--muted)}
+.prefs-body h3+p {margin-top:4px}
+.prefs-themes {margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.prefs-themes button {
+  min-width:0;text-align:left;border:1px solid var(--line);color:var(--ink);padding:6px;
+  border-radius:15px;background:var(--surface);overflow:hidden;
+}
+.prefs-themes button:hover {border-color:var(--icon)}
+.prefs-themes button[aria-pressed=true] {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
+.prefs-choice {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:12px 9px 7px}
+.prefs-choice i {margin-left:auto;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;border:1px solid var(--icon)}
+[aria-pressed=true]>.prefs-choice i {background:var(--primary);color:white;border-color:transparent}
+/* As prévias continuam mostrando os dois temas independentemente do tema ativo. */
+.prefs-preview {
+  --bg:#f2f5fa;--paper:white;--stroke:#d6dfe9;--bar:#aab8c9;--scenery:url('./horizon.svg');
+  display:grid;grid-template-columns:23% 1fr;height:106px;background:var(--bg);
+  border:1px solid var(--stroke);border-radius:10px;overflow:hidden;
+}
+[data-theme-choice=dark] .prefs-preview {
+  --bg:#080b10;--paper:#171b22;--stroke:#2c323c;--bar:#596675;--scenery:url('./night.svg')
+}
+.prefs-preview>i {background:var(--paper);border-right:1px solid var(--stroke);padding:11px 15%}
+.prefs-preview>i::before,.prefs-preview>i::after,.prefs-preview i i::before {content:"";display:block}
+.prefs-preview>i::before {width:9px;height:9px;border-radius:3px;background:#4186ed}
+.prefs-preview>i::after {margin-top:11px;background:var(--bar);height:3px;border-radius:2px;box-shadow:0 10px var(--stroke),0 20px var(--stroke),0 30px var(--stroke)}
+.prefs-preview>span {display:grid;grid-template-rows:1.1fr 1fr;gap:9px;padding:10px;min-width:0}
+.prefs-preview b {background:var(--scenery) center / 100% 100%;border-radius:5px}
+.prefs-preview b:before {content:"";display:block;height:4px;width:29%;margin:12px 0 0 8%;background:var(--bar);border-radius:3px}
+.prefs-preview span span {display:flex;gap:5px}
+.prefs-preview span i {background:var(--paper);border:1px solid var(--stroke);border-radius:5px;padding:7px 4%;flex:1}
+.prefs-preview span i:before {content:"";display:block;height:3px;background:var(--bar);border-radius:2px;box-shadow:0 7px var(--stroke),0 13px var(--stroke)}
+.modal.nv-settings .nv-density {
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px;
+  margin:4px 0 0;padding:18px 0;border-block:1px solid var(--line);color:var(--ink);font-size:15px;font-weight:650
+}
+.nv-settings .nv-density select {grid-row:1/3;grid-column:2;cursor:pointer;min-width:135px}
+.nv-density small {font-weight:400}
+.prefs-identity {
+  display:flex;gap:13px;align-items:center;text-align:left;color:var(--ink);background:var(--raised);
+  border:1px solid var(--line);border-radius:14px;padding:14px
+}
+.prefs-identity:hover {background:var(--hover)}
+.prefs-identity>.user-photo,.prefs-identity>.user-initials {width:43px;height:43px;flex:none}
+.prefs-identity>span:nth-child(2) {display:grid;gap:2px;min-width:0;font-size:15px}
+.prefs-identity b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prefs-identity>svg {margin-left:auto;color:var(--muted);flex:none}
+.nv-settings .profile-settings,.nv-settings .nv-account {border:0;margin:0;padding:0;background:none;box-shadow:none}
+.nv-settings .profile-photo-editor,.nv-settings .storage-card,.prefs-email,.prefs-note {
+  padding:15px;border-radius:14px;background:var(--raised);border:1px solid var(--line)
+}
+.nv-settings .profile-photo-editor {margin:16px 0}
+.nv-settings .profile-fields label,.nv-settings .profile-fields input {color:var(--ink)}
+.nv-settings .nv-account {display:grid;gap:12px}
+.nv-settings .nv-account :is(button,.prefs-email) {display:flex;align-items:center;gap:10px;margin:0;font-size:14px;font-weight:600}
+.nv-settings .nv-account svg {flex:none}
+.nv-settings .nv-account button {min-height:46px;padding:11px 16px;border-radius:11px;justify-content:center}
+.nv-settings .nv-account button:not(.primary):enabled:hover {background:var(--hover)}
+.nv-settings .nv-account button:last-child {color:var(--danger);border-color:var(--line)}
+.nv-settings .import-option {border-radius:13px;min-height:66px;gap:12px}
+.nv-settings .import-option>svg:first-child {color:var(--accent);background:var(--accent-soft);padding:9px;width:38px;height:38px;flex:none;border-radius:10px}
+.nv-settings .import-option[aria-disabled=true] {pointer-events:none;opacity:.6}
+.prefs-service summary {cursor:pointer;padding:15px 0;border-top:1px solid var(--line);color:var(--copy);font-size:14px}
+.prefs-body input:focus,.prefs-body select:focus {border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* Resposta ao toque sem deslocar o conteúdo nem animar a largura dos botões. */
+.elo-app :is(.primary,.secondary,.nv-refresh,.elo-theme-toggle,.icon-btn,.import-option),.nv-login button,.nv-settings button,.elo-new button {
+  transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .12s ease,color .15s ease
+}
+.elo-app :is(.primary,.secondary),.nv-login button:not(.nv-text) {border-radius:11px;font-weight:650}
+.elo-app .primary,.elo-app .elo-new,.nv-login button[type=submit] {
+  background-image:linear-gradient(180deg,#ffffff12,transparent);box-shadow:inset 0 1px #ffffff20,0 2px 5px #04286321
+}
+.elo-app .secondary {background-color:var(--field);border-color:var(--line);color:var(--ink)}
+.elo-app .secondary:enabled:hover {border-color:var(--field-line);color:var(--accent)}
+.elo-app :is(.primary,.secondary,.nv-refresh,.elo-theme-toggle,.icon-btn,.import-option,.elo-new button):enabled:active,
+.nv-settings button:enabled:active,.nv-login button:enabled:active {transform:scale(.976)}
+.nv-settings :is(button,a,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:740px){
+  .overlay .modal.nv-settings {height:min(730px,100%);border-radius:17px}
+  .modal.nv-settings>header {padding:9px 15px 9px 20px}
+  .prefs-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .prefs-rail {border:0;border-bottom:1px solid var(--line)}
+  .prefs-rail>small {display:none}
+  .prefs-version {display:block;text-align:center}
+  .nv-settings .settings-sections {display:flex;flex-direction:row;padding:6px;gap:1px}
+  .nv-settings .settings-sections button {flex:1;min-width:0;padding:7px 0;flex-direction:column;gap:4px;font-size:11px;position:relative}
+  .settings-sections button i {position:absolute;right:5px;top:6px}
+  .nv-settings .prefs-body {padding:20px;gap:15px}
+  .prefs-themes {gap:11px}
+  .prefs-preview {height:90px}
+  .prefs-preview>span {padding:7px;gap:6px}
+  .prefs-preview span i:last-child {display:none}
+  .prefs-choice {font-size:13px;padding:9px 4px 4px;gap:5px}
+  .modal.nv-settings .nv-density {grid-template-columns:1fr;gap:6px;padding:14px 0}
+  .nv-settings .nv-density select {grid-row:3;grid-column:1;width:100%;margin-top:4px}
+}
+@media(max-width:390px){
+  .overlay:has(.nv-settings) {padding-inline:7px}
+  .nv-settings .prefs-body {padding:15px}
+  .nv-settings .settings-sections button {font-size:10px}
+  .prefs-choice {padding-inline:1px}
+  .prefs-preview {height:76px}
+}
+@media(prefers-reduced-motion:reduce){
+  .elo-app button,.nv-settings button,.nv-login button,.elo-app .modal button {transition:none!important;transform:none!important}
+}

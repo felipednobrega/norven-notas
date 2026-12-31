@@ -5,13 +5,17 @@
 3. Copie .env.example para .env.local e informe a URL HTTPS do projeto e a chave pública sb_publishable_. Nunca inclua uma chave secreta no aplicativo. Recompile os clientes. Sem ambas as variáveis o aplicativo continua local.
 4. Teste com uma conta sem dados pessoais. Crie uma nota com anexo, confira a data em Configurações e recupere em instalação limpa do outro sistema. Teste que outra conta não consegue ler a linha nem o arquivo. Só então distribua o APK.
 
+## Desenvolvimento local
+
+O botão Atualizar e os intervalos da cópia local estão descritos em [Arquitetura](ARQUITETURA.md). A ativação do Google no Supabase é independente da distribuição dos instaladores. Nunca gravar credenciais privadas neste arquivo.
+
 ## Como funciona
 
 O e-mail identifica a conta. A partir da versão 1.6.2, entre com a senha do Nórven. Quem entrava com o link deve usar “Criar ou redefinir senha” uma vez. Abra a mensagem mais recente no aparelho que iniciou a solicitação, autorize abrir o Nórven e escolha uma senha de pelo menos oito caracteres. O verificador PKCE fica nesse aparelho. Se o Gmail separar a mensagem, procure em Atualizações e Spam. Um pedido de novo link substitui o anterior. O campo de compartilhamento do perfil é independente. A partir da versão 1.6.4, cada conta tem um espaço próprio no aparelho. Sair mantém os arquivos locais e exige novo login. O painel controla o acesso pela interface e não cifra o banco local.
 
 Desde a versão 1.6.5 o identificador da conta do Supabase define a biblioteca. Computador e celular usam a mesma revisão JSON em norven_backups, no caminho mobile que já existia. O arquivo .elo do computador continua disponível para exportação local. A cópia desktop antiga permanece separada e pode ser importada em um computador sem biblioteca compartilhada.
 
-O app consulta a revisão ao entrar, quando recupera a conexão, ao voltar ao primeiro plano e a cada 30 segundos enquanto estiver visível. Também há o botão “Sincronizar agora”. Depois de uma mudança local, aguarda 1,8 segundo e busca alterações remotas antes de enviar. A confirmação condicional da revisão impede a substituição de um envio concorrente. Se houver disputa, o aplicativo tenta novamente após consultar a revisão nova.
+Na versão publicada 1.6.5, o app consulta a revisão ao entrar, quando recupera a conexão, ao voltar ao primeiro plano e a cada 30 segundos enquanto estiver visível. Também há o botão “Sincronizar agora”. Depois de uma mudança local, aguarda 1,8 segundo e busca alterações remotas antes de enviar. A confirmação condicional da revisão impede a substituição de um envio concorrente. Se houver disputa, o aplicativo tenta novamente após consultar a revisão nova.
 
 O perfil combina mudanças por campo. Para mudanças simultâneas no mesmo campo vale a data da edição do perfil. Conteúdos divergentes de uma nota permanecem no histórico local. Mantenha o relógio automático nos aparelhos. O limite é de 45 MiB para a cópia serializada, incluindo a mídia em base64, com até 21 MiB por anexo para recuperação móvel. Atualize todos os aparelhos antes de editar em mais de um.
 
