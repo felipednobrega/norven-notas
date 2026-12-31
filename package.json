@@ -1,6 +1,6 @@
 {
   "name": "elo-notas",
-  "version": "1.6.6",
+  "version": "1.6.7",
   "private": true,
   "type": "module",
   "engines": {
@@ -59,7 +59,7 @@
     "protocols": [{"name":"Nórven","schemes":["com.elo.notas"]}],
     "productName": "Nórven",
     "directories": {
-      "output": "release/1.6.6"
+      "output": "release/1.6.7"
     },
     "asar": false,
     "npmRebuild": false,

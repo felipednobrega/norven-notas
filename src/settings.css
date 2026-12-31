@@ -2,7 +2,7 @@
 .overlay .modal.nv-settings {
   display:flex; flex-direction:column; width:792px; height:min(576px,90dvh);
   max-height:100%; overflow:hidden; border-radius:21px;
-  box-shadow:0 24px 90px #02091440,0 2px 6px #03091518;
+  box-shadow:0 24px 90px #00000040,0 2px 6px #00000018;
 }
 .modal.nv-settings>header {padding:14px 22px 14px 27px;flex:none}
 .modal.nv-settings>header h2 {font-size:20px;letter-spacing:-.6px}
@@ -41,19 +41,19 @@
 .prefs-themes button[aria-pressed=true] {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
 .prefs-choice {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:12px 9px 7px}
 .prefs-choice i {margin-left:auto;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;border:1px solid var(--icon)}
-[aria-pressed=true]>.prefs-choice i {background:var(--primary);color:white;border-color:transparent}
+[aria-pressed=true]>.prefs-choice i {background:var(--primary);color: var(--on-primary);border-color:transparent}
 /* As prévias continuam mostrando os dois temas independentemente do tema ativo. */
 .prefs-preview {
-  --bg:#f2f5fa;--paper:white;--stroke:#d6dfe9;--bar:#aab8c9;--scenery:url('./horizon.svg');
+  --bg:#f6f6f6;--paper:white;--stroke:#dedede;--bar:#b5b5b5;--scenery:url('./horizon.svg');
   display:grid;grid-template-columns:23% 1fr;height:106px;background:var(--bg);
   border:1px solid var(--stroke);border-radius:10px;overflow:hidden;
 }
 [data-theme-choice=dark] .prefs-preview {
-  --bg:#080b10;--paper:#171b22;--stroke:#2c323c;--bar:#596675;--scenery:url('./night.svg')
+  --bg:#171716;--paper:#222221;--stroke:#383836;--bar:#656565;--scenery:url('./night.svg')
 }
 .prefs-preview>i {background:var(--paper);border-right:1px solid var(--stroke);padding:11px 15%}
 .prefs-preview>i::before,.prefs-preview>i::after,.prefs-preview i i::before {content:"";display:block}
-.prefs-preview>i::before {width:9px;height:9px;border-radius:3px;background:#4186ed}
+.prefs-preview>i::before {width:9px;height:9px;border-radius:3px;background:var(--primary)}
 .prefs-preview>i::after {margin-top:11px;background:var(--bar);height:3px;border-radius:2px;box-shadow:0 10px var(--stroke),0 20px var(--stroke),0 30px var(--stroke)}
 .prefs-preview>span {display:grid;grid-template-rows:1.1fr 1fr;gap:9px;padding:10px;min-width:0}
 .prefs-preview b {background:var(--scenery) center / 100% 100%;border-radius:5px}
@@ -100,7 +100,7 @@
 }
 .elo-app :is(.primary,.secondary),.nv-login button:not(.nv-text) {border-radius:11px;font-weight:650}
 .elo-app .primary,.elo-app .elo-new,.nv-login button[type=submit] {
-  background-image:linear-gradient(180deg,#ffffff12,transparent);box-shadow:inset 0 1px #ffffff20,0 2px 5px #04286321
+  background-image:linear-gradient(180deg,#ffffff12,transparent);box-shadow:inset 0 1px #ffffff20,0 2px 5px #00000021
 }
 .elo-app .secondary {background-color:var(--field);border-color:var(--line);color:var(--ink)}
 .elo-app .secondary:enabled:hover {border-color:var(--field-line);color:var(--accent)}
@@ -135,4 +135,17 @@
 }
 @media(prefers-reduced-motion:reduce){
   .elo-app button,.nv-settings button,.nv-login button,.elo-app .modal button {transition:none!important;transform:none!important}
+}
+
+.prefs-palette {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;margin-top:20px}
+.prefs-palette strong {font-size:15px;font-weight:650}
+.prefs-palette button {display:flex;align-items:center;justify-content:center;gap:9px;background:var(--raised);padding:0 15px;border:1px solid var(--line);border-radius:12px;min-height:44px;color:var(--ink);font-size:14px;font-weight:600}
+.prefs-palette button:hover {border-color:var(--icon)}
+.prefs-palette button[aria-pressed=true] {border-color:var(--accent);background:var(--accent-soft)}
+.prefs-palette i {width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#ffda53;color:#221e26;box-shadow:inset 0 0 0 1px #0001}
+[data-palette-choice=lilac] i {background:#c6b6f5}
+@media(max-width:560px){
+  .prefs-palette {grid-template-columns:1fr 1fr;gap:10px}
+  .prefs-palette strong {grid-column:1/-1}
+  .prefs-palette button {padding:0 5px}
 }

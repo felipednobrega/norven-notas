@@ -272,7 +272,7 @@ try {
       const path = resolve("test-results/mobile-layout/sample.elo-mobile");
       await writeFile(path, backupFile);
       // Clear just the ephemeral fixture, then restore the exported file twice.
-      db.exec("DELETE FROM attachments; DELETE FROM notes");
+      db.exec("DELETE FROM attachments; DELETE FROM revisions; DELETE FROM pins; DELETE FROM notes");
       media.clear();
       await page.reload({ waitUntil: "networkidle0" });
       for (let pass = 0; pass < 2; pass++) {

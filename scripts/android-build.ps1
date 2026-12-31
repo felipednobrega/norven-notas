@@ -83,7 +83,7 @@ if ($Action -eq 'Check' -or $Action -eq 'Prepare') {
     SdkLicensePresent=(Test-Path -LiteralPath $licensePath)
     Api36Present=(Test-Path -LiteralPath (Join-Path $resolvedSdk 'platforms\android-36\android.jar'))
     BuildToolsPresent=(Test-Path -LiteralPath (Join-Path $resolvedSdk 'build-tools\35.0.0\aapt2.exe'))
-    ApkPath=(Join-Path $projectRoot 'release\1.6.6\Norven-Android-1.6.6-teste.apk')
+    ApkPath=(Join-Path $projectRoot 'release\1.6.7\Norven-Android-1.6.7-teste.apk')
   } | Format-List
   return
 }
@@ -128,8 +128,8 @@ try {
     } finally { Pop-Location }
     $apk = Join-Path $projectRoot 'android\app\build\outputs\apk\debug\app-debug.apk'
     if (-not (Test-Path -LiteralPath $apk)) { throw 'Gradle finished without the expected APK.' }
-    New-Item -ItemType Directory -Force -Path (Join-Path $projectRoot 'release\1.6.6') | Out-Null
-    $destination = Join-Path $projectRoot 'release\1.6.6\Norven-Android-1.6.6-teste.apk'
+    New-Item -ItemType Directory -Force -Path (Join-Path $projectRoot 'release\1.6.7') | Out-Null
+    $destination = Join-Path $projectRoot 'release\1.6.7\Norven-Android-1.6.7-teste.apk'
     Copy-Item -LiteralPath $apk -Destination $destination -Force
     Get-Item -LiteralPath $destination | Select-Object FullName,Length
     Get-FileHash -LiteralPath $destination -Algorithm SHA256

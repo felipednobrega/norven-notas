@@ -1,10 +1,7 @@
 import { jsPDF } from "jspdf";
 import sky from "./night.svg?url";
 
-const ink = "#10253f",
-  blue = "#185bb9",
-  muted = "#526985",
-  line = "#d9e4ef";
+const ink = "#202020", muted = "#606060", line = "#dedede";
 const left = 20,
   right = 190,
   width = right - left;
@@ -28,25 +25,28 @@ async function picture(url) {
 }
 
 // Use the same local artwork as the library. All note text stays separate.
-async function masthead() {
+async function masthead(tint) {
   const canvas = document.createElement("canvas");
   canvas.width = 2052;
   canvas.height = 360;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#0e223b";
+  ctx.fillStyle = tint;
   ctx.fillRect(0, 0, 2052, 360);
   try {
     const [landscape, logo] = await Promise.all([
       picture(sky),
       picture("./norven.svg"),
     ]);
+    ctx.globalCompositeOperation = "luminosity";
     ctx.drawImage(landscape, 0, 0, 2052, 360);
+    ctx.globalCompositeOperation = "source-over";
     const shade = ctx.createLinearGradient(0, 0, 1390, 0);
-    shade.addColorStop(0, "#0c2039");
-    shade.addColorStop(0.45, "#0c2039ed");
-    shade.addColorStop(1, "#0c203900");
+    shade.addColorStop(0, tint);
+    shade.addColorStop(0.45, tint+"ed");
+    shade.addColorStop(1, tint+"00");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, 1390, 360);
+    ctx.globalCompositeOperation = "luminosity";
     ctx.drawImage(logo, 190, 126, 108, 108);
   } catch {
     /* Keep the solid header when an image decoder is unavailable. */
@@ -92,6 +92,10 @@ async function attachmentImage(item, getMedia) {
 }
 
 export async function notePdf(note, book, getMedia) {
+  // O papel é branco mesmo no modo escuro. Use a cor de texto da paleta clara.
+  const lilac = document.documentElement.dataset.palette === "lilac";
+  const accent = lilac ? "#634c99" : "#795900";
+  const tint = lilac ? "#41385e" : "#423925";
   const pdf = new jsPDF({
     unit: "mm",
     format: "a4",
@@ -114,14 +118,14 @@ export async function notePdf(note, book, getMedia) {
       .setTextColor(color);
   const rule = (y) =>
     pdf.setDrawColor(line).setLineWidth(0.25).line(left, y, right, y);
-  pdf.addImage(await masthead(), "JPEG", 0, 0, 210, 36.84);
+  pdf.addImage(await masthead(tint), "JPEG", 0, 0, 210, 36.84);
   font(19, "#ffffff", true).text("Nórven", 34, 20.8);
   let y = 50;
   function fit(height) {
     if (y + height <= 274) return;
     pdf.addPage();
     font(11, ink, true).text("Nórven", left, 17);
-    font(8, blue, true).text(type, right, 17, { align: "right" });
+    font(8, accent, true).text(type, right, 17, { align: "right" });
     rule(22);
     y = 32;
   }
@@ -194,7 +198,7 @@ export async function notePdf(note, book, getMedia) {
   }
   write(type + "   /   " + (book || "Nórven").toLocaleUpperCase("pt-BR"), {
     size: 9,
-    color: blue,
+    color: accent,
     bold: true,
   });
   y += 2;
@@ -212,7 +216,7 @@ export async function notePdf(note, book, getMedia) {
     y += 2;
     write(note.tags.map((t) => "#" + t).join("     "), {
       size: 9.5,
-      color: blue,
+      color: accent,
       bold: true,
     });
   }
@@ -229,13 +233,13 @@ export async function notePdf(note, book, getMedia) {
       left,
       y + 4,
     );
-    font(10, blue, true).text(Math.round(pct * 100) + "%", right, y + 4, {
+    font(10, accent, true).text(Math.round(pct * 100) + "%", right, y + 4, {
       align: "right",
     });
-    pdf.setFillColor("#e6eef9").roundedRect(left, y + 8, width, 2, 1, 1, "F");
+    pdf.setFillColor("#ededed").roundedRect(left, y + 8, width, 2, 1, 1, "F");
     if (pct)
       pdf
-        .setFillColor("#2470db")
+        .setFillColor(accent)
         .roundedRect(left, y + 8, width * pct, 2, 0.8, 0.8, "F");
     y += 18;
     for (const item of items) {
@@ -246,9 +250,9 @@ export async function notePdf(note, book, getMedia) {
         first: (top) => {
           const cy = top + 0.2;
           pdf
-            .setDrawColor(item.done ? blue : "#94abc3")
+            .setDrawColor(item.done ? accent : "#959595")
             .setLineWidth(0.35)
-            .setFillColor(blue)
+            .setFillColor(accent)
             .roundedRect(left, cy, 4.8, 4.8, 1, 1, item.done ? "F" : "S");
           if (item.done)
             pdf
@@ -286,11 +290,11 @@ export async function notePdf(note, book, getMedia) {
     }
     write(m.sender + "   ·   " + clock(m.sent_at), {
       size: 10,
-      color: blue,
+      color: accent,
       bold: true,
       x: 27,
       first: (top) =>
-        pdf.setFillColor("#2780df").circle(21.5, top + 2.3, 1.35, "F"),
+        pdf.setFillColor(accent).circle(21.5, top + 2.3, 1.35, "F"),
     });
     y += 0.7;
     if (m.body) write(m.body, { x: 27 });
@@ -328,7 +332,7 @@ export async function notePdf(note, book, getMedia) {
       write("ANEXOS   /   " + media.length, {
         size: 9,
         bold: true,
-        color: blue,
+        color: accent,
       });
       y += 5;
     }
@@ -351,7 +355,7 @@ export async function notePdf(note, book, getMedia) {
   for (let page = 1; page <= count; page++) {
     pdf.setPage(page);
     rule(280);
-    pdf.setFillColor(blue).rect(left, 279.6, 10, 0.8, "F");
+    pdf.setFillColor(accent).rect(left, 279.6, 10, 0.8, "F");
     font(9, ink, true).text("Nórven", left, 287);
     font(9, muted).text("Página " + page + " de " + count, right, 287, {
       align: "right",

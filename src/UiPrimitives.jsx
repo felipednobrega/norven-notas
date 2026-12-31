@@ -107,6 +107,26 @@ function Modal({ title, children, close, wide, side, className="" }) {
     </div>
   );
 }
+function AudioPlayer({url,name}){
+  const [speed,setSpeed]=useState(1)
+  const [failed,setFailed]=useState(false)
+  const player=useRef(null)
+  return <div className="nv-audio">
+    <audio controls preload="none" ref={player} src={url} aria-label={name||"Áudio"}
+      onPlay={e=>{
+        document.querySelectorAll("audio").forEach(other=>{if(other!==e.currentTarget&&!other.paused)other.pause()})
+        e.currentTarget.playbackRate=speed
+      }}
+      onError={()=>setFailed(true)} onLoadedMetadata={()=>setFailed(false)}/>
+    <button type="button" aria-label={"Velocidade de reprodução, "+String(speed).replace(".",",")+" vezes"} title="Alterar velocidade" onClick={()=>{
+      const next=speed===1?1.5:speed===1.5?2:1
+      player.current.playbackRate=next
+      setSpeed(next)
+    }}>{String(speed).replace(".",",")}×</button>
+    {failed&&<small role="alert">Não foi possível reproduzir. Use o link abaixo para abrir o arquivo.</small>}
+  </div>
+}
+
 function Media({ id, name, mime }) {
   const [url, setUrl] = useState(embedded ? "" : "/api/media/" + id),
     [error, setError] = useState("");
@@ -147,12 +167,12 @@ function Media({ id, name, mime }) {
     }
   };
   return (
-    <div className="media">
+    <div className="media" data-attachment={name}>
       {url ? (
         mime?.startsWith("image/") ? (
           <img loading="lazy" src={url} alt={name} />
         ) : mime?.startsWith("audio/") ? (
-          <audio controls preload="none" src={url} />
+          <AudioPlayer key={url} url={url} name={name}/>
         ) : mime?.startsWith("video/") ? (
           <video controls preload="metadata" src={url} />
         ) : (
@@ -213,10 +233,10 @@ function Message({ m, selected, toggle }) {
 }
 // Existing color keys are shared by desktop, mobile and older backups.
 const paletteNames = {
-  white: "Branco",
-  purple: "Azul clássico",
-  green: "Petróleo",
-  blue: "Azul glacial",
+  white: "Neutro",
+  purple: "Destaque",
+  green: "Médio",
+  blue: "Suave",
   slate: "Grafite",
   peach: "Aço",
   yellow: "Neve",

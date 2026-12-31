@@ -5,7 +5,7 @@ Este documento descreve a árvore de trabalho local. Antes de atribuir um compor
 ## Plano para o próximo redesenho
 
 1. **Dados e recuperação.** Manter os testes de migração, isolamento, edição concorrente e recuperação. Antes de distribuir, validar em Android físico e Windows com uma conta de teste. Não apagar os dados da versão instalada para fazer o teste.
-2. **Separação da interface.** Manter SQL e comunicação de rede fora dos cartões, editor e menu. O editor e os controles comuns já têm módulos próprios. A próxima extração é a tela de configurações que permanece em `main.jsx`.
+2. **Separação da interface.** Manter SQL e comunicação de rede fora dos cartões, editor e menu. O editor e os controles comuns já têm módulos próprios.
 3. **Redesenho futuro.** Registrar as telas atuais em 320, 390, 768 e 1280 px, claro e escuro. Começar por cores, espaços e botões. Depois migrar o menu, biblioteca e editor, um componente de cada vez. Preservar foco, atalhos, toque, teclado virtual, áreas seguras e rolagem.
 4. **Entrega sob solicitação.** Repetir testes, conferir assinatura e instalação sobre a versão anterior. Só alterar versão, instalar ou publicar quando autorizado.
 
@@ -13,12 +13,13 @@ Este documento descreve a árvore de trabalho local. Antes de atribuir um compor
 
 | Responsabilidade | Arquivo principal | Cuidados |
 | --- | --- | --- |
-| Entrada, navegação, consultas e configurações | `src/main.jsx` | O estado da sessão é do Gate. Não duplicar a seleção de conta. |
-| Drawer, cabeçalho, saudação, captura rápida, cartões | `src/Library.jsx`, `src/library.css` | Sidebar, Today, QuickNote e NoteCard são pontos de troca independentes. |
-| Tema, densidade e controles | `src/Appearance.jsx`, `src/theme.css`, `src/styles.css` | Preservar chaves das preferências e ordem das folhas de estilo. |
+| Entrada, navegação e consultas | `src/main.jsx` | O estado da sessão é do Gate. Não duplicar a seleção de conta. |
+| Menu lateral e configurações | `src/Sidebar.jsx`, `src/sidebar.css`, `src/Settings.jsx`, `src/settings.css` | Perfil no topo e rolagem independente da biblioteca. |
+| Cabeçalho, saudação, captura rápida, cartões | `src/Library.jsx`, `src/library.css` | Today, QuickNote e NoteCard são pontos de troca independentes. |
+| Tema, densidade e controles | `src/Appearance.jsx`, `src/theme.css`, `src/styles.css` | O modo e a paleta são independentes. O carregamento inicial usa `public/appearance.js` e, no Electron, `desktop/preload.cjs` e `desktop/main.cjs`. |
 | Modal, teclado, mídia e mensagens | `src/UiPrimitives.jsx` | Manter rótulos acessíveis e o tratamento de foco. |
 | Editor, fila de gravação, anexos | `src/Editor.jsx` | Concluir o salvamento antes de trocar de nota. Não substituir um rascunho em edição. |
-| Voz, histórico, proteção | `src/NoteTools.jsx`, `src/locked.js` | Não colocar conteúdo decifrado no histórico ou nos registros de diagnóstico. |
+| Voz, histórico, proteção | `src/Voice.jsx`, `src/NoteTools.jsx`, `src/locked.js` | Não colocar conteúdo decifrado no histórico ou nos registros de diagnóstico. |
 | Arquivos, PDF e compartilhamento | `src/documents.js`, `src/notePdf.js`, `src/mobile/export.js` | O formato de exportação manual depende da plataforma. |
 | Perfil e agenda | `src/profile/`, `src/reminders/` | A foto do perfil é um campo da conta. E-mail de compartilhamento não troca o proprietário. |
 | Entrada e conexão legada | `src/Inbox.jsx`, `src/LegacyConnection.jsx` | Não usar o serviço legado de mensagens para sincronizar notas. |

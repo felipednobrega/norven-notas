@@ -9,14 +9,11 @@ import {
   MessageCircle,
   Archive,
   Trash2,
-  CircleHelp,
-  Settings2,
   Plus,
   X,
   Search,
   Menu,
   ChevronDown,
-  ChevronRight,
   ArrowRight,
   FileText,
   Upload,
@@ -35,30 +32,23 @@ import {
   PenLine, Pin, LockKeyhole,
   ArrowUp,
 } from "lucide-react";
-import { Avatar } from "./profile/ProfileSettings.jsx";
-import { Brand, ThemeToggle } from "./Appearance.jsx";
+import Sidebar from "./Sidebar.jsx";
+import { ThemeToggle } from "./Appearance.jsx";
 import "./library.css";
 
-const sections = [
-  ["all", "Todas as notas", NotebookText],
-  ["favorites", "Favoritas", Star],
-  ["tasks", "Tarefas", ListChecks],
-  ["agenda", "Agenda", CalendarDays],
-  ["attachments", "Anexos", Paperclip],
-  ["inbox", "WhatsApp", MessageCircle],
-];
 const types = [
   ["", "Todas"],
   ["text", "Texto"],
   ["checklist", "Listas"],
   ["chat", "WhatsApp"],
 ];
+// Os nomes das cores antigas são parte do formato dos backups.
 const notebookColors = {
-  purple: "#526eaa",
-  blue: "#2577c9",
-  green: "#148680",
-  amber: "#3f85a1",
-  slate: "#596e86",
+  purple: "var(--accent)",
+  blue: "color-mix(in srgb, var(--accent) 33%, var(--muted))",
+  green: "color-mix(in srgb, var(--accent) 65%, var(--ink))",
+  amber: "var(--accent)",
+  slate: "var(--muted)",
 };
 const emptyViews = {
   trash: [
@@ -88,171 +78,6 @@ const emptyViews = {
 };
 
 const bookColor = (b) => notebookColors[b?.color] || notebookColors.slate;
-function bookTree(books){
-  const branches=new Map(), seen=new Set(), result=[]
-  for(const book of books){
-    const key=book.parent_id || ""
-    if(!branches.has(key))branches.set(key,[])
-    branches.get(key).push(book)
-  }
-  function visit(book,depth){
-    if(seen.has(book.id))return
-    seen.add(book.id)
-    result.push({...book,depth})
-    for(const child of branches.get(book.id)||[])visit(child,depth+1)
-  }
-  for(const root of branches.get("")||[])visit(root,0)
-  for(const book of books)visit(book,0)
-  return result
-}
-
-// Drawer e navegação. A biblioteca recebe os dados prontos de main.jsx.
-function Sidebar({
-  profile,
-  settings,
-  nav,
-  state,
-  view,
-  book,
-  counts,
-  openBook,
-  showModal,
-  connected,
-  drawer,
-  setDrawer,
-}) {
-  const tree=React.useMemo(()=>bookTree(state.notebooks),[state.notebooks])
-  const [expanded,expand] = useState(true);
-  const touch = useRef(null);
-  const panel = useRef(null);
-  useEffect(()=>{
-    if (!drawer) return;
-    const media=matchMedia("(max-width:840px), (pointer:coarse) and (max-width:1024px) and (max-height:540px)");
-    const resize=()=>{if(!media.matches)setDrawer(false)};
-    const previous=document.body.style.overflow;
-    document.body.style.overflow="hidden";
-    panel.current.querySelector(".elo-mobile").focus({preventScroll:true});
-    media.addEventListener("change",resize);
-    return ()=>{
-      document.body.style.overflow=previous;
-      media.removeEventListener("change",resize);
-      if(media.matches && !document.querySelector(".modal"))
-        document.querySelector(".elo-drawer-toggle")?.focus({preventScroll:true});
-    };
-  },[drawer,setDrawer]);
-  const link = ([key, label, Icon]) => (
-    <button
-      key={key}
-      data-view={key}
-      aria-current={view === key && !book ? "page" : undefined}
-      onClick={() => nav(key)}
-    >
-      <Icon size={19} />
-      <span>{label}</span>
-      {key === "inbox" && connected && <i aria-label="WhatsApp conectado" />}
-      {counts[key] > 0 && <small>{counts[key]}</small>}
-    </button>
-  );
-  return (
-    <>
-      {drawer && (
-        <button
-          aria-label="Fechar navegação"
-          className="elo-shade"
-          tabIndex={-1}
-          onClick={() => setDrawer(false)}
-        />
-      )}
-      <aside ref={panel} id="library-menu" aria-label="Menu principal"
-        className={"elo-sidebar" + (drawer ? " opened" : "")}
-        onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}
-        onTouchCancel={()=>{touch.current=null}}
-        onTouchEnd={e=>{
-          const from=touch.current,to=e.changedTouches[0];
-          touch.current=null;
-          if(drawer && from && from.clientX-to.clientX>72 && Math.abs(from.clientY-to.clientY)<40)setDrawer(false);
-        }}>
-        <div className="elo-brandbox">
-          <Brand />
-          <button
-            className="elo-mobile"
-            aria-label="Fechar menu"
-            onClick={() => setDrawer(false)}
-          >
-            <X />
-          </button>
-        </div>
-        <nav aria-label="Biblioteca" className="elo-nav">
-          <h2>Meu espaço</h2>
-          {sections.map(link)}
-          <h2>
-            <button className="elo-fold" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
-              Cadernos <ChevronDown size={15}/>
-            </button>
-            <button
-              className="elo-add-book"
-              onClick={() => {expand(true);openBook()}}
-              title="Novo caderno"
-              aria-label="Novo caderno"
-            >
-              <Plus size={18} />
-            </button>
-          </h2>
-          {expanded && tree.map((b) => (
-            <button
-              key={b.id}
-              aria-current={book === b.id ? "page" : undefined}
-              onClick={() => nav("all", b.id)}
-              style={b.depth?{paddingLeft:13+Math.min(4,b.depth)*13}:undefined}
-              title={b.name}
-            >
-              <Notebook
-                size={18}
-                color={bookColor(b)}
-                fill={bookColor(b) + "18"}
-              />
-              <span>{b.name}</span>
-              <small>{b.count}</small>
-            </button>
-          ))}
-          <div className="elo-line" />
-          {link(["archived", "Arquivadas", Archive])}
-          {link(["trash", "Lixeira", Trash2])}
-          <div className="elo-spacer" />
-          <button onClick={() => settings("files")}>
-            <HardDrive size={19} />
-            Arquivos e backup
-          </button>
-          <button onClick={settings}>
-            <Settings2 size={19} />
-            Configurações
-          </button>
-          <button onClick={() => showModal("help")}>
-            <CircleHelp size={19} />
-            Ajuda
-          </button>
-        </nav>
-        <button
-          className="elo-profile"
-          onClick={()=>settings("profile")}
-          aria-label="Editar perfil"
-        >
-          {profile.photo || profile.nickname || profile.name ? (
-            <Avatar profile={profile} />
-          ) : (
-            <span className="user-initials">EU</span>
-          )}
-          <span>
-            <b>{profile.nickname || profile.name || "Meu perfil"}</b>
-            <small>{profile.email || "Espaço pessoal"}</small>
-          </span>
-          <ChevronRight size={16} />
-        </button>
-      </aside>
-    </>
-  );
-}
-
 function Today({ profile, nav, api, rev }) {
   const [reminders, setReminders] = useState(null);
   const [now, setNow] = useState(() => new Date());
@@ -476,6 +301,7 @@ function Checklist({ note, modify, api, toast }) {
 // Cartão compartilhado por lista e grade. Mutações seguem pelo callback modify.
 function NoteCard({
   note: n,
+  tag, setTag,
   notebook,
   menu,
   setMenu,
@@ -517,7 +343,7 @@ function NoteCard({
     : "Adicionar às favoritas";
   return (
     <article
-      className={"elo-card tone-" + n.color + (active ? " with-menu" : "")}
+      data-pinned={!!n.pinned} className={"elo-card tone-" + n.color + (active ? " with-menu" : "")}
     >
       <div className="elo-card-head">
         <button
@@ -586,13 +412,20 @@ function NoteCard({
       )}
       <div className="elo-tags">
         {n.tags.slice(0, 3).map((t) => (
-          <span key={t}>#{t}</span>
+          <button key={t} aria-label={"Filtrar por #"+t} aria-pressed={tag===t}
+            onClick={()=>setTag(tag===t?"":t)}>#{t}</button>
         ))}
         {n.tags.length > 3 && <span>+{n.tags.length - 3}</span>}
       </div>
       <footer>
         <Clock3 size={13} />
         <time>{noteDate(n.updated_at)}</time>
+        {!n.deleted && <button className="nv-pin" aria-pressed={!!n.pinned}
+          aria-label={n.pinned?"Desafixar nota":"Fixar nota no topo"}
+          title={n.pinned?"Desafixar":"Fixar no topo"}
+          onClick={()=>change({pinned:!n.pinned})}>
+          <Pin size={15} fill={n.pinned?"currentColor":"none"}/>
+        </button>}
         {!!n.attachment_count && (
           <span title="Anexos">
             <Paperclip size={14} />
@@ -673,6 +506,12 @@ export default function Library(props) {
     setMenu("");
     setDrawer(false);
   };
+  function filterByTag(value) {
+    // O cabeçalho fixo não pode cobrir o filtro após o painel perder altura.
+    setTag(value);
+    window.scrollTo(0, 0);
+    top.current?.scrollTo(0, 0);
+  }
   function navigate(v, id) {
     dismiss();
     nav(v, id);
@@ -698,6 +537,7 @@ export default function Library(props) {
   return (
     <>
       <Sidebar
+        bookColor={bookColor}
         {...props}
         nav={navigate}
         {...{ showModal, drawer, setDrawer }}
@@ -850,7 +690,7 @@ export default function Library(props) {
             inbox
           ) : (
             <>
-              <div className="elo-filter">
+              <div className="elo-filter" role="group" aria-label="Filtrar notas">
                 {view !== "tasks" &&
                   types.map(([id, t]) => (
                     <button
@@ -858,6 +698,7 @@ export default function Library(props) {
                       aria-pressed={kind === id}
                       onClick={() => setKind(id)}
                     >
+                      {id==="text"?<FileText size={15}/>:id==="checklist"?<ListChecks size={15}/>:id==="chat"?<MessageCircle size={15}/>:<LayoutGrid size={14}/>}
                       {t}
                     </button>
                   ))}
@@ -869,7 +710,7 @@ export default function Library(props) {
                     <select
                       aria-label="Filtrar por etiqueta"
                       value={tag}
-                      onChange={(e) => setTag(e.target.value)}
+                      onChange={(e) => filterByTag(e.target.value)}
                     >
                       <option value="">Todas as etiquetas</option>
                       {[...new Set([...tags, tag].filter(Boolean))].map((t) => (
@@ -883,7 +724,7 @@ export default function Library(props) {
                 {tag && (
                   <button
                     aria-label="Limpar etiqueta"
-                    onClick={() => setTag("")}
+                    onClick={() => filterByTag("")}
                   >
                     <X size={14} />
                   </button>
@@ -896,7 +737,8 @@ export default function Library(props) {
                 {notes.map((note) => (
                   <NoteCard
                     key={note.id}
-                    {...{ note, menu, setMenu, modify, setEditing, api, toast }}
+                    {...{ note, tag, menu, setMenu, modify, setEditing, api, toast }}
+                    setTag={filterByTag}
                     notebook={state.notebooks.find(
                       (b) => b.id === note.notebook_id,
                     )}

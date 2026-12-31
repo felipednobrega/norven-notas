@@ -1,6 +1,7 @@
 // Edição, histórico, anexos e exportação da nota aberta. Não acessa diretamente o Supabase.
 import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
-import { Versions, Voice } from "./NoteTools.jsx";
+import Voice from "./Voice.jsx";
+import { Versions } from "./NoteTools.jsx";
 import { isLocked } from "./locked.js";
 import { Plus, Star, X, Check, CheckCheck, Download, Paperclip, Loader2, FileDown } from "lucide-react";
 import EmailNoteButton from "./profile/EmailNoteButton.jsx";
@@ -16,6 +17,7 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
     [status, setStatus] = useState((web ? "Salvo neste navegador" : "Salvo neste dispositivo")),
     [exporting, setExporting] = useState(""),
     [tag, setTag] = useState(""),
+    [voiceBusy, setVoiceBusy] = useState(false),
     [busy, setBusy] = useState(false);
   let latest = useRef(n),
     saved = useRef(JSON.stringify(n)),
@@ -27,7 +29,25 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
     queued = useRef(null);
   latest.current = n;
   busyRef.current = busy;
+  const voiceRef = useRef(false);
+  const lockVoice = (value) => {
+    voiceRef.current = value;
+    setVoiceBusy(value);
+    setBusy(value);
+  };
   const change = (b) => setN((v) => ({ ...v, ...b }));
+  const attachments = useRef(null);
+  const recordedName = useRef("");
+  // Mostre o áudio recém-anexado sem mover a tela durante a edição normal.
+  useLayoutEffect(() => {
+    if (!recordedName.current) return;
+    const player = [...attachments.current.querySelectorAll("[data-attachment]")]
+      .find(node => node.dataset.attachment === recordedName.current);
+    if (player) {
+      recordedName.current = "";
+      player.scrollIntoView({block:"center"});
+    }
+  }, [full,voiceBusy]);
   const load = () => api("/notes/" + n.id).then(setFull);
   useEffect(() => {
     load().catch((e) => toast(e.message));
@@ -79,7 +99,7 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
   }, [n, save]);
   const done = useCallback(async () => {
     if (busyRef.current) {
-      toast("Aguarde o arquivo terminar de salvar.");
+      toast(voiceRef.current ? "Finalize ou descarte o áudio antes de fechar." : "Aguarde o arquivo terminar de salvar.");
       return;
     }
     if (closing.current) return;
@@ -100,7 +120,7 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
       try {
         if (busyRef.current)
           throw Error(
-            "Aguarde o anexo ou PDF terminar de salvar antes de fechar o aplicativo.",
+            voiceRef.current ? "Finalize ou descarte o áudio antes de fechar." : "Aguarde o anexo ou PDF terminar de salvar antes de fechar o aplicativo.",
           );
         await save();
         await queue.current;
@@ -275,12 +295,16 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
             await save()
             change({title:row.title,content:row.content,kind:row.kind})
           }}/>
-          <Voice busy={busy} setBusy={setBusy} toast={toast} onFile={async recording=>{
+          <Voice busy={busy} setBusy={lockVoice} toast={toast} onFile={async recording=>{
             await save()
             const body=new FormData()
             body.append("files",recording)
             await api("/notes/"+n.id+"/attachments",{method:"POST",body})
-            await load();refresh();toast("Áudio salvo nesta nota.")
+            refresh();
+            // Se a leitura falhar após a gravação, não anexe o mesmo arquivo de novo.
+            recordedName.current=recording.name;
+            try { await load(); toast("Áudio salvo nesta nota.") }
+            catch { toast("Áudio salvo. Reabra a nota para ouvir.") }
           }}/>
         </div>
         {n.kind === "checklist" ? (
@@ -379,7 +403,7 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
             onChange={(e) => change({ content: e.target.value })}
           />
         )}
-        <div className="attachments">
+        <div className="attachments" ref={attachments}>
           {full.attachments?.map((a) => (
             <Media key={a.id} {...a} />
           ))}
@@ -443,7 +467,7 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
             onClick={() => file.current.click()}
           >
             <Paperclip size={15} />
-            {busy && !exporting ? "Salvando…" : "Anexar"}
+            {busy && !exporting && !voiceBusy ? "Salvando…" : "Anexar"}
           </button>
           <div>
             {["md", "pdf"].map((format) => (

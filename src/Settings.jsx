@@ -2,11 +2,11 @@ import React,{useRef,useLayoutEffect,useState} from 'react'
 import {SlidersHorizontal,UserRound,Cloud,FolderOpen,Network,ChevronRight,HardDrive,
   ShieldCheck,Upload,Download,ArrowUpRight,FileText,BookOpen,FileDown} from 'lucide-react'
 import {Modal} from './UiPrimitives.jsx'
-import {AppearanceSettings} from './Appearance.jsx'
+import {AppearanceSettings,Mark} from './Appearance.jsx'
 import {AccountPanel} from './cloud/Account.jsx'
 import ProfileSettings,{Avatar} from './profile/ProfileSettings.jsx'
 import {ServiceSettings} from './LegacyConnection.jsx'
-import {api,web,embedded,isMobile,nativeExport} from './localApi.js'
+import {api,web,embedded,isMobile,nativeExport,appVersion} from './localApi.js'
 import './settings.css'
 
 const sections=[
@@ -38,7 +38,7 @@ export default function Settings({pane,setPane,appearance,storage,profile,setPro
               {key==='profile'&&dirty&&<i aria-label="Alterações pendentes"/>}
             </button>)}
         </nav>
-        <small><img src="/norven.svg" width="20" height="20" alt=""/>Nórven 1.6.6</small>
+        <small><Mark size={20}/>Nórven {appVersion}</small>
       </div>
       <div className="form prefs-body" ref={content} tabIndex={0} role="region"
         aria-label={sections.find(([id])=>pane===id)?.[1]}>
@@ -192,7 +192,7 @@ export default function Settings({pane,setPane,appearance,storage,profile,setPro
             <ServiceSettings toast={toast} refresh={refresh}/>
           </details>
         </>}
-        <small className="prefs-version">Nórven 1.6.6</small>
+        <small className="prefs-version">Nórven {appVersion}</small>
       </div>
     </div>
   </Modal>

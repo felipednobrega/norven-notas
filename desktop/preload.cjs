@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('eloDesktop', {
     return ()=>ipcRenderer.removeListener('auth-url',listen);
   },
   theme: ipcRenderer.sendSync('get-theme') === 'light' ? 'light' : 'dark',
+  palette: ipcRenderer.sendSync('get-palette'),
+  setPalette: value => ipcRenderer.invoke('set-palette',value),
   density: ipcRenderer.sendSync('get-density'),
   setDensity: value => ipcRenderer.invoke('set-density',value),
   setTheme: theme => ipcRenderer.invoke('set-theme', theme),

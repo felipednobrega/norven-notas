@@ -1,6 +1,7 @@
 // Fronteira da interface com SQLite, IndexedDB e o serviço local do Electron.
 import { Capacitor } from '@capacitor/core'
 import {changed as cloudChange} from './cloud/Account.jsx'
+export { version as appVersion } from '../package.json'
 const isMobile = Capacitor.isNativePlatform();
 const web = import.meta.env.MODE === "web";
 const embedded = isMobile || web;

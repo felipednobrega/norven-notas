@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O sistema exibe a marca antes de conhecer a paleta salva no aparelho. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="160" android:viewportHeight="160">
+    <group android:translateX="48" android:translateY="48">
+        <path android:fillColor="#b5b4ae" android:pathData="M10,50 L17,17 Q17.4,15 19.5,15 H29 L22,47.5 Q21.5,50 19,50 Z"/>
+        <path android:fillColor="#b5b4ae" android:pathData="M35,49 L42,16.5 Q42.5,14 45,14 H54 L47,47 Q46.6,49 44.5,49 Z"/>
+        <path android:fillColor="#f1f0ec" android:pathData="M17.2,16.4 Q17.6,15 19.5,15 H29 L46.8,47.6 Q46.4,49 44.5,49 H35 Z"/>
+    </group>
+</vector>

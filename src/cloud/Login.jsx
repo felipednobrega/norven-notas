@@ -1,3 +1,4 @@
+import {Mark} from '../Appearance.jsx'
 import React,{useEffect,useState} from 'react'
 import {ArrowRight,Eye,EyeOff,MailCheck} from 'lucide-react'
 
@@ -30,7 +31,7 @@ export function Login({step,go,email,address,busy,error,keep,setKeep,submit,goog
     e.preventDefault()
     if(!busy)submit(new FormData(e.currentTarget))
   }}>
-    <header><img src="/norven.svg" alt="" width="40" height="40"/><strong>Nórven</strong></header>
+    <header><Mark size={40}/><strong>Nórven</strong></header>
     <h1>{created&&['link','wrong'].includes(step)?'Conta criada':titles[step]}</h1>
     {signIn&&<p>Suas notas e lembretes em um só lugar.</p>}
     {create&&<p>Confira se o e-mail é seu. Você precisará dele para recuperar sua senha.</p>}

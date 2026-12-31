@@ -10,7 +10,7 @@
 .nv-login :is(input,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nv-login .nv-pass{display:block;position:relative}
 .nv-login .nv-pass input{padding-right:48px}
-.nv-login button,.nv-account button{background:var(--primary);color:white;border:0;border-radius:12px;font-weight:650;min-height:46px;padding:10px 16px;cursor:pointer}
+.nv-login button,.nv-account button{background:var(--primary);color: var(--on-primary);border:0;border-radius:12px;font-weight:650;min-height:46px;padding:10px 16px;cursor:pointer}
 .nv-login button{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px}
 .nv-login button:hover{background:var(--primary-hover)}
 .nv-login .nv-pass button{position:absolute;inset:0 0 0 auto;width:46px;padding:0;background:transparent;color:var(--muted)}

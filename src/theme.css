@@ -1,50 +1,83 @@
 :root {
+  --on-primary:#241e0c;
+  --hero-tint:#423925;
   --surface: #fff;
-  --raised: #f6f9fd;
-  --canvas: #f5f7fa;
-  --field: #f5f7fa;
-  --line: #dfe6ee;
-  --ink: #152235;
-  --muted: #53667e;
-  --copy: #40556d;
-  --icon: #6a7f98;
-  --accent: #1555b2;
-  --accent-soft: #e5efff;
-  --field-line: #b7d2f4;
-  --progress-rail: #e5edf5;
-  --primary: #1761ce;
-  --primary-hover: #094ba8;
-  --hover: #edf4fc;
-  --shade: #142a4459;
+  --raised: #f7f7f7;
+  --canvas: #ffffff;
+  --field: #f5f5f5;
+  --line: #e4e4e4;
+  --ink: #1b1b1b;
+  --muted: #616161;
+  --copy: #484848;
+  --icon: #737373;
+  --accent: #795900;
+  --accent-soft: #fff4cd;
+  --field-line: #dfcc88;
+  --progress-rail: #e9e9e9;
+  --primary: #ffda53;
+  --primary-hover: #f0c432;
+  --hover: #f4f4f4;
+  --shade: #11111159;
   --danger: #b2394e;
   --success: #296747;
   --horizon: url("./horizon.svg");
-  --sky: 16 45 73;
+  --sky: 44 44 44;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #101217;
-  --raised: #191d24;
-  --canvas: #08090b;
-  --field: #181b21;
-  --line: #272c35;
-  --ink: #f3f6fb;
-  --muted: #a1aabb;
-  --copy: #c6cfdc;
-  --icon: #a5b4c5;
-  --accent: #82b8ff;
-  --accent-soft: #172b45;
-  --field-line: #294d7a;
-  --progress-rail: #313947;
-  --primary: #2469dc;
-  --primary-hover: #175dc8;
-  --hover: #1b232e;
-  --shade: #02060bc2;
+  /* Grafite fosco. A moldura separa a navegação do papel das notas. */
+  --chrome: #1c1c1b;
+  --surface: #222221;
+  --raised: #2a2a28;
+  --canvas: #171716;
+  --field: #262624;
+  --line: #383836;
+  --ink: #f1f0ec;
+  --muted: #b5b4ae;
+  --copy: #d3d2cd;
+  --icon: #bab9b3;
+  --accent: #ffdb61;
+  --accent-soft: #393420;
+  --field-line: #665831;
+  --progress-rail: #474744;
+  --primary: #ffda53;
+  --primary-hover: #ffe47d;
+  --hover: #31312e;
+  --shade: #030303c2;
   --danger: #ff8796;
   --success: #70d8aa;
   --horizon: url("./night.svg");
-  --sky: 13 31 53;
+  --sky: 28 28 27;
 }
+/* A paleta é independente do fundo. Tons claros no botão pedem texto escuro. */
+:root[data-palette=lilac] {
+  --primary:#c6b6f5;
+  --primary-hover:#b7a2ee;
+  --on-primary:#251d38;
+  --accent:#634c99;
+  --accent-soft:#eeebfa;
+  --field-line:#ccbeeb;
+  --hero-tint:#41385e;
+}
+:root[data-palette=lilac][data-theme=dark] {
+  --primary-hover:#d6c9ff;
+  --accent:#cebcff;
+  --accent-soft:#363042;
+  --field-line:#55486d;
+}
+/* As cores semânticas permanecem nas mensagens de erro e sucesso. */
+:root {accent-color:var(--primary);scrollbar-color:var(--icon) var(--surface)}
+::selection {color:var(--on-primary);background:var(--primary)}
+:focus-visible {outline-color:var(--accent)}
+.nv-mark {display:block;flex:none;border-radius:26%;background:var(--primary);color:var(--on-primary)}
+.nv-login header {color:white}
+.nv-login header strong {text-shadow:0 1px 4px #0009}
+.elo-today,.nv-login header,.prefs-preview b {
+  background-color:var(--hero-tint);
+  background-blend-mode:luminosity;
+}
+.elo-app .elo-today button {color:var(--primary)}
+.elo-app .elo-today div {color:#eee}
 .elo-brand {
   display: inline-flex;
   align-items: center;
@@ -55,9 +88,9 @@
   font-weight: 790;
   line-height: 1;
 }
-.elo-brand img {
+.elo-brand .nv-mark {
   border-radius: 26%;
-  box-shadow: 0 3px 8px #031f5014;
+  box-shadow: 0 3px 8px #00000014;
 }
 .elo-theme-toggle,
 .theme-choice {
@@ -110,7 +143,7 @@
 }
 .elo-app .elo-new,
 .elo-app .primary {
-  color: white;
+  color: var(--on-primary);
   background-color: var(--primary);
 }
 .elo-app .primary:hover {
@@ -137,7 +170,7 @@
   outline-color: var(--accent);
 }
 .elo-app .swatch[aria-pressed="true"] {
-  color: #0b223e;
+  color: #191919;
 }
 .elo-app .swatch.color-slate {
   color: white;
@@ -153,78 +186,26 @@
 [data-theme="dark"] .elo-today {
   box-shadow: inset 0 0 0 1px #ffffff0a;
 }
-[data-theme="dark"] .elo-card {
-  --tag-ink: #c3d1e4;
-  background: #14171d;
-  border-color: #292e37;
-}
-[data-theme="dark"] .tone-purple {
-  --tag-ink: #99c5ff;
-  background: #111e30;
-  border-color: #243b5a;
-}
-[data-theme="dark"] .tone-peach {
-  --tag-ink: #b8cbe8;
-  background: #181d26;
-  border-color: #2e3746;
-}
-[data-theme="dark"] .tone-green {
-  --tag-ink: #85dbd0;
-  background: #0f2226;
-  border-color: #1b3c40;
-}
-[data-theme="dark"] .tone-blue {
-  --tag-ink: #96d9f2;
-  background: #11212b;
-  border-color: #213d50;
-}
-[data-theme="dark"] .tone-slate {
-  --tag-ink: #c9d8ed;
-  background: #202630;
-  border-color: #344051;
-}
-[data-theme="dark"] .tone-landscape {
-  --tag-ink: #9dd5f5;
-  background: #101e2b url("./valley-night.svg") right bottom/100% 43% no-repeat;
-  border-color: #20374b;
-}
-[data-theme="dark"] .rows .tone-landscape {
-  background: #101e2b;
-}
-[data-theme="dark"] .elo-card.tone-landscape .elo-tags span {
-  background: #1d384d;
-}
-[data-theme="dark"] .elo-card.tone-landscape footer {
-  color: #c4d6e9;
-}
 [data-theme="dark"] .elo-card:hover,
 [data-theme="dark"] .elo-card:focus-within {
-  border-color: #436186;
+  border-color: var(--field-line);
   box-shadow: 0 5px 20px #0002;
 }
-[data-theme="dark"] .elo-card-head button svg.lucide-notebook,
-[data-theme="dark"] .elo-nav button svg.lucide-notebook {
-  filter: brightness(1.55) saturate(0.85);
-}
-[data-theme="dark"] .elo-star[aria-pressed="true"],
-[data-theme="dark"] .elo-star:hover {
-  color: #ffbf55;
-}
 [data-theme="dark"] .elo-checks progress::-webkit-progress-value {
-  background: #6da8f6;
+  background: var(--accent);
 }
 [data-theme="dark"] .elo-dropdown {
   background: var(--raised);
   box-shadow: 0 10px 42px #0007;
 }
 [data-theme="dark"] .elo-dropdown button:hover {
-  background-color: #263141;
+  background-color: var(--hover);
 }
 [data-theme="dark"] .elo-shade {
   background: var(--shade);
 }
 [data-theme="dark"] .elo-app .swatch {
-  border-color: #5e7492;
+  border-color: #747474;
 }
 [data-theme="dark"] .elo-app .modal {
   box-shadow: 0 25px 80px #0009;

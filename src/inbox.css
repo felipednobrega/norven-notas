@@ -136,12 +136,12 @@
 }
 .ei-main {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   border-color: transparent;
 }
 .ei-main:enabled:hover {
   background: var(--primary-hover);
-  color: #fff;
+  color: var(--on-primary);
 }
 .ei-link {
   min-height: 34px;

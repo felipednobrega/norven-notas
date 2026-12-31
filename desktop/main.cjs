@@ -24,9 +24,11 @@ app.setPath('userData', dataDir);
 app.setPath('sessionData', dataDir);
 const icon = join(__dirname, 'norven.png');
 const themePath = join(dataDir, 'theme.txt');
+const palettePath=join(dataDir,'palette.txt');
+let palette='yellow',paletteWrite=Promise.resolve();
 const densityPath=join(dataDir,'density.txt');
 let density='normal',densityWrite=Promise.resolve();
-const backgrounds = { dark: '#08090b', light: '#f5f7fa' };
+const backgrounds = { dark: '#171716', light: '#ffffff' };
 let themeWrite = Promise.resolve();
 if(process.platform === 'win32') app.setAppUserModelId('com.elo.notas');
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -55,13 +57,15 @@ app.on('before-quit', event => {
   shutdownStarted = true;
   reminderScheduler?.stop();
   (async () => {
-    await themeWrite.catch(() => {});
+    await Promise.allSettled([themeWrite,paletteWrite,densityWrite]);
     try { if (origin) await fetch(origin + '/api/shutdown', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({token: shutdownToken}), signal: AbortSignal.timeout(6000) }); } catch {}
     await new Promise(resolve => { if (!backend || backend.exitCode !== null) return resolve(); backend.once('exit',resolve); setTimeout(resolve,6000).unref(); });
     quitting = true; backend?.kill(); app.quit();
   })();
 });
 app.whenReady().then(async () => {
+  const savedPalette=await readFile(palettePath,'utf8').catch(()=>'yellow');
+  if(savedPalette==='lilac')palette=savedPalette;
   const savedDensity=await readFile(densityPath,'utf8').catch(()=>'normal');
   if(['compact','expanded'].includes(savedDensity))density=savedDensity;
   const savedTheme = await readFile(themePath, 'utf8').catch(error => {
@@ -148,6 +152,17 @@ ipcMain.handle('account-storage',async(event,action,value,key='norven-session')=
     catch(e){if(e.code==='ENOENT')return null;throw e}
   }
   if(action==='write')await writeFile(file,safeStorage.encryptString(value));
+});
+// A porta do Electron muda a cada inicialização. A paleta fica fora do banco da conta.
+ipcMain.on('get-palette',event=>{
+  event.returnValue=event.sender===mainWindow?.webContents && event.senderFrame===event.sender.mainFrame ? palette : 'yellow';
+});
+ipcMain.handle('set-palette',(event,value)=>{
+  if(event.sender!==mainWindow?.webContents || event.senderFrame!==event.sender.mainFrame ||
+    !['yellow','lilac'].includes(value))throw Error('Paleta inválida.');
+  palette=value;
+  paletteWrite=paletteWrite.catch(()=>{}).then(()=>writeFile(palettePath,value,'utf8'));
+  return paletteWrite;
 });
 ipcMain.on('get-density',event=>{
   event.returnValue=event.sender===mainWindow?.webContents && event.senderFrame===event.sender.mainFrame ? density : 'normal';

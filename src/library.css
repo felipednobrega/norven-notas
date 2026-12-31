@@ -16,7 +16,7 @@ body {
 .elo-app button {
   transition:
     background-color 0.14s,
-    color 0.14s;
+    color 0.14s, border-color .14s, scale .12s;
 }
 .elo-app :is(.primary, .secondary) {
   font-weight: 600;
@@ -37,27 +37,6 @@ body {
   border-radius: 20px;
 }
 
-.elo-mobile,
-.elo-shade {
-  display: none;
-}
-.elo-sidebar {
-  display: flex;
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 22;
-  flex-direction: column;
-  width: var(--elo-sidebar);
-  background: var(--surface);
-  border-right: 1px solid var(--line);
-  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
-  overflow: auto;
-}
-.elo-brandbox,
-.elo-brand,
-.elo-profile,
-.elo-nav button,
-.elo-nav h2,
 .elo-top,
 .elo-new,
 .elo-new button,
@@ -80,62 +59,14 @@ body {
   display: flex;
   align-items: center;
 }
-.elo-brandbox {
-  min-height: 82px;
-  justify-content: space-between;
-  padding: 0 11px;
-}
-
-.elo-nav {
-  display: flex;
-  flex: auto;
-  flex-direction: column;
-  gap: 3px;
-}
-.elo-nav h2 {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.105em;
-  text-transform: uppercase;
-  justify-content: space-between;
-  font-weight: 700;
-  margin: 19px 12px 7px;
-  min-height: 22px;
-}
-.elo-nav button {
-  border-radius: 10px;
-  gap: 12px;
-  min-height: 41px;
-  padding: 0 13px;
-  color: var(--copy);
-  text-align: left;
-  font-weight: 500;
-  font-size: 14px;
-}
-.elo-nav button > span,
 .elo-card-book span,
-.elo-profile b,
-.elo-profile small,
-.elo-tags span,
+.elo-tags :is(span,button),
 .elo-tag-filter span,
 .elo-today h2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.elo-nav button svg {
-  color: var(--muted);
-}
-.elo-nav button[aria-current] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 670;
-}
-.elo-nav button[aria-current] svg {
-  color: var(--accent);
-}
-.elo-nav button:hover,
-.elo-profile:hover,
 .elo-order:hover,
 .elo-tag-filter:hover,
 .elo-dropdown button:hover,
@@ -144,65 +75,6 @@ body {
   background: var(--hover);
   color: var(--accent);
 }
-.elo-nav button small {
-  margin-left: auto;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-.elo-nav button[aria-current] small {
-  color: var(--accent);
-}
-.elo-nav button i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #2fb97d;
-}
-.elo-nav h2 button {
-  padding: 0;
-  justify-content: center;
-  min-height: 26px;
-  width: 26px;
-  margin-right: -5px;
-}
-.elo-line {
-  margin: 16px 10px;
-  border-bottom: 1px solid var(--line);
-}
-.elo-spacer {
-  min-height: 25px;
-  flex: 1;
-}
-.elo-profile {
-  gap: 11px;
-  min-height: 78px;
-  margin-top: 13px;
-  border-top: 1px solid var(--line);
-  padding: 10px;
-  text-align: left;
-}
-.elo-profile > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.elo-profile b,
-.elo-profile small {
-  display: block;
-}
-.elo-profile small {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.elo-profile :is(.user-initials, .user-photo) {
-  width: 36px;
-  height: 36px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 750;
-  font-size: 13px;
-}
 .elo-app .workspace {
   margin-left: var(--elo-sidebar);
   min-width: 0;
@@ -210,7 +82,7 @@ body {
   --gutter: clamp(24px, 3vw, 54px);
 }
 .elo-top {
-  background: var(--surface);
+  background: var(--chrome,var(--surface));
   border-bottom: 1px solid var(--line);
   padding: calc(16px + env(safe-area-inset-top)) var(--gutter) 16px;
   gap: 24px;
@@ -234,7 +106,7 @@ body {
 .elo-search:focus-within,
 .elo-order:focus-within,
 .elo-tag-filter:focus-within {
-  outline: 2px solid #93bcf6;
+  outline: 2px solid var(--accent);
 }
 .elo-search input {
   flex: 1;
@@ -276,8 +148,8 @@ body {
   flex-shrink: 0;
   background: var(--primary);
   border-radius: 11px;
-  color: #fff;
-  box-shadow: 0 2px 5px #38208420;
+  color: var(--on-primary);
+  box-shadow: 0 2px 5px #00000020;
 }
 .elo-new > button {
   justify-content: center;
@@ -297,7 +169,7 @@ body {
   position: absolute;
   inset: 11px auto 11px 0;
   width: 1px;
-  background: #ffffff4d;
+  background: color-mix(in srgb,var(--on-primary) 24%,transparent);
 }
 .elo-new > button:hover {
   background: var(--primary-hover);
@@ -309,8 +181,8 @@ body {
   right: 0;
   padding: 5px;
   box-shadow:
-    0 10px 38px #24244720,
-    0 2px 5px #24244708;
+    0 10px 38px #00000020,
+    0 2px 5px #00000008;
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 13px;
@@ -352,7 +224,7 @@ body {
   gap: 9px;
 }
 .elo-today div {
-  color: #cfdeed;
+  color: #eee;
   font-size: 14px;
   gap: 7px;
   font-weight: 550;
@@ -370,7 +242,7 @@ body {
 }
 .elo-today button {
   padding: 2px 0;
-  color: #b6e3fa;
+  color: var(--primary);
   gap: 9px;
   font-weight: 600;
 }
@@ -451,6 +323,7 @@ body {
   background: var(--accent-soft);
 }
 .elo-filter {
+  scroll-margin-top:calc(88px + env(safe-area-inset-top));
   gap: 7px;
   margin: 14px 0 20px;
   flex-wrap: wrap;
@@ -493,53 +366,41 @@ body {
   border: 1px solid var(--line);
   border-radius: 17px;
   background: var(--surface);
-  box-shadow: 0 2px 3px #28224303;
-  --tag-ink: #48596b;
+  box-shadow: 0 2px 3px #00000003;
+  --tag-ink: var(--copy);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 }
 .elo-card:hover,
 .elo-card:focus-within {
-  box-shadow: 0 5px 20px #3424580c;
-  border-color: #93b9e3;
+  box-shadow: 0 5px 20px #0000000c;
+  border-color: var(--field-line);
 }
 .elo-card.with-menu {
   z-index: 5;
 }
-.tone-purple {
-  background: #eaf2ff;
-  border-color: #d1e1f9;
-  --tag-ink: #2f578b;
+/* Chaves históricas do SQLite. Só o tom visual depende da paleta ativa. */
+.elo-card.tone-purple,.elo-card.tone-green,.elo-card.tone-blue,.elo-card.tone-landscape {
+  --tag-ink:var(--accent);
+  background-color:color-mix(in srgb,var(--primary) var(--tint),var(--surface));
+  border-color:color-mix(in srgb,var(--primary) var(--tint),var(--line));
 }
-.tone-peach {
-  background: #f0f3f8;
-  border-color: #dce3ed;
-  --tag-ink: #435c7a;
+.tone-purple {--tint:18%}
+.tone-blue,.tone-landscape {--tint:7%}
+.tone-green {--tint:12%}
+[data-theme=dark] .tone-purple {--tint:12%}
+[data-theme=dark] :is(.tone-blue,.tone-landscape) {--tint:4%}
+[data-theme=dark] .tone-green {--tint:8%}
+.tone-peach,.tone-slate {background-color:var(--raised)}
+.elo-grid:not(.rows) .tone-landscape {
+  background-image:url("./valley.svg");
+  background-position:right bottom;
+  background-size:100% 43%;
+  background-repeat:no-repeat;
+  background-blend-mode:luminosity;
 }
-.tone-green {
-  background: #e8f6f6;
-  border-color: #cde6e6;
-  --tag-ink: #23686a;
-}
-.tone-blue {
-  background: #eaf6fc;
-  border-color: #cfe4f4;
-  --tag-ink: #245e82;
-}
-.tone-yellow {
-  background: #ffffff;
-  border-color: #dce5ee;
-  --tag-ink: #405877;
-}
-.tone-slate {
-  background: #e8eef5;
-}
-.tone-landscape {
-  background: #edf6fc url("./valley.svg") right bottom/100% 43% no-repeat;
-  --tag-ink: #235774;
-  border-color: #d1e4ef;
-}
+[data-theme=dark] .elo-grid:not(.rows) .tone-landscape {background-image:url("./valley-night.svg")}
 .elo-card-head {
   gap: 3px;
   color: var(--muted);
@@ -571,7 +432,7 @@ body {
 }
 .elo-star[aria-pressed="true"],
 .elo-star:hover {
-  color: #d89421;
+  color: var(--accent);
 }
 .elo-card-head [data-popover] {
   position: relative;
@@ -593,7 +454,7 @@ body {
   padding: 0;
 }
 .elo-card:focus-within {
-  outline: 2px solid #94bbea;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .elo-card-title:after {
@@ -670,7 +531,7 @@ body {
   border-radius: 10px;
 }
 .elo-checks progress::-webkit-progress-value {
-  background: #3479d8;
+  background: var(--accent);
   border-radius: 10px;
 }
 .elo-tags {
@@ -682,7 +543,7 @@ body {
 .elo-tags:empty {
   padding: 6px 0;
 }
-.elo-tags span {
+.elo-tags :is(span,button) {
   background: color-mix(in srgb, var(--tag-ink) 8%, transparent);
   border-radius: 7px;
   padding: 4px 8px;
@@ -701,12 +562,11 @@ body {
 .elo-card footer span {
   gap: 4px;
 }
-.elo-card.tone-landscape .elo-tags span {
-  background: #ffffffb0;
+.elo-card.tone-landscape .elo-tags :is(span,button),.elo-card.tone-landscape footer {
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  border-radius:8px;
 }
-.elo-card.tone-landscape footer {
-  color: #294d64;
-}
+.elo-card.tone-landscape footer {padding-inline:6px}
 .elo-grid.rows {
   grid-template-columns: 1fr;
   gap: 11px;
@@ -742,9 +602,7 @@ body {
   align-self: end;
   justify-self: end;
 }
-.rows .tone-landscape {
-  background: #edf6fc;
-}
+
 .elo-load,
 .elo-empty button {
   margin: 22px auto;
@@ -773,9 +631,6 @@ body {
 @media (max-width: 1190px) {
   :root {
     --elo-sidebar: 216px;
-  }
-  .elo-sidebar {
-    padding-inline: 10px;
   }
   .elo-app .workspace {
     --gutter: 24px;
@@ -815,21 +670,6 @@ body {
     min-width: 38px;
     padding: 0;
   }
-  .elo-sidebar {
-    display: none;
-  }
-  .elo-sidebar.opened {
-    display: flex;
-    width: min(300px, 88vw);
-    padding-inline: 16px;
-  }
-  .elo-shade {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 21;
-    background: #10243259;
-  }
   .elo-app .workspace {
     margin-left: 0;
   }
@@ -840,10 +680,6 @@ body {
   }
   .elo-app .elo-main {
     padding-top: 20px;
-  }
-  .elo-nav .elo-add-book {
-    min-height: 36px;
-    width: 36px;
   }
   .elo-search input,
   .elo-app .form input,
@@ -905,13 +741,13 @@ body {
   .elo-today button {
     font-size: 12px;
     gap: 5px;
-    color: #f3fcff;
-    text-shadow: 0 1px 3px #0a223c;
+    color: #fff;
+    text-shadow: 0 1px 3px #111;
   }
   .elo-today h2 {
     max-width: 72%;
     font-size: 26px;
-    text-shadow: 0 1px 4px #09233873;
+    text-shadow: 0 1px 4px #00000073;
   }
   .elo-today + .elo-heading {
     margin-top: 19px;
@@ -1058,7 +894,7 @@ body {
   color: var(--ink);
 }
 .elo-app .editor-tools .icon-btn[aria-pressed="true"] {
-  color: #d89421;
+  color: var(--accent);
 }
 .elo-app .editor-text {
   font-size: 16px;
@@ -1079,7 +915,7 @@ body {
   padding: 0;
   height: 26px;
   width: 26px;
-  border: 1px solid #adbed4;
+  border: 1px solid var(--icon);
   display: grid;
   place-items: center;
 }
@@ -1087,19 +923,12 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.elo-app .swatch.color-purple {
-  background: #adcbff;
-}
-.elo-app .swatch.color-green {
-  background: #81cec7;
-}
-.elo-app .swatch.color-slate {
-  background: #607790;
-  color: white;
-}
-.elo-app .swatch.color-blue {
-  background: #99dcf4;
-}
+.swatch.color-white {background:var(--surface)}
+.elo-app .swatch.color-white[aria-pressed=true] {color:var(--ink)}
+.swatch.color-purple {background:var(--primary)}
+.swatch.color-green {background:color-mix(in srgb,var(--primary) 60%,white)}
+.swatch.color-blue {background:color-mix(in srgb,var(--primary) 26%,white)}
+.swatch.color-slate {background:#636363}
 .elo-app .form label,
 .elo-app .checklist input:not([type="checkbox"]) {
   font-size: 14px;
@@ -1114,51 +943,6 @@ body {
 }
 .elo-app .elo-load {
   display: flex;
-}
-@media (max-height: 960px) and (min-width: 841px) {
-  .elo-brandbox {
-    min-height: 76px;
-  }
-  .elo-nav {
-    gap: 2px;
-  }
-  .elo-nav button {
-    min-height: 37px;
-  }
-  .elo-nav h2 {
-    margin: 12px 12px 5px;
-  }
-  .elo-line {
-    margin: 10px;
-  }
-  .elo-profile {
-    min-height: 68px;
-    margin-top: 10px;
-  }
-  .elo-spacer {
-    min-height: 16px;
-  }
-}
-@media (max-height: 840px) and (min-width: 841px) {
-  .elo-brandbox {
-    min-height: 68px;
-  }
-  .elo-nav button {
-    min-height: 34px;
-  }
-  .elo-nav h2 {
-    margin: 7px 12px 3px;
-  }
-  .elo-line {
-    margin: 6px 10px;
-  }
-  .elo-profile {
-    min-height: 60px;
-    margin-top: 6px;
-  }
-  .elo-spacer {
-    min-height: 10px;
-  }
 }
 @media (max-width: 620px) {
   .elo-app .editor-top > span,
@@ -1265,7 +1049,7 @@ body {
   border-radius:15px;border:1px solid var(--line);background:var(--surface);
   transition:border-color .18s,box-shadow .18s;
 }
-.welcome .nv-capture {border-color:var(--field-line);box-shadow:0 9px 24px #03132e0a}
+.welcome .nv-capture {border-color:var(--field-line);box-shadow:0 9px 24px #0000000a}
 .nv-capture:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .nv-entry,.nv-actions,.nv-actions button {display:flex;align-items:center}
 .nv-entry {padding:8px 10px 8px 17px;gap:12px;color:var(--accent);align-items:flex-start}
@@ -1277,7 +1061,7 @@ body {
 }
 .nv-entry textarea::placeholder {color:var(--muted)}
 :is(.welcome,.editing,.nv-quick:focus-within) .nv-entry textarea {height:96px}
-.nv-save {display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--primary);color:white}
+.nv-save {display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--primary);color: var(--on-primary);}
 .nv-save:disabled {opacity:1;color:var(--muted);background:var(--raised);cursor:default}
 .nv-save:enabled:hover {background:var(--primary-hover)}
 .nv-actions {border-top:1px solid var(--line);gap:4px;margin:0 12px;padding:7px 0}
@@ -1286,33 +1070,14 @@ body {
 .nv-actions button:hover {background:var(--hover)}
 .nv-actions button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent)}
 .nv-actions :last-child {margin-left:auto;color:var(--muted)}
-.elo-sidebar {overflow:hidden}
-.elo-brandbox,.elo-profile,.elo-nav>* {flex-shrink:0}
-.elo-sidebar .elo-nav {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.elo-nav h2 .elo-fold {width:auto;flex:1;justify-content:flex-start;text-transform:inherit;font:inherit;letter-spacing:inherit;color:inherit;gap:7px;margin:0}
-.elo-fold svg {transition:transform .17s}
-.elo-fold[aria-expanded=false] svg {transform:rotate(-90deg)}
-.elo-nav button[aria-current] {box-shadow:inset 3px 0 var(--accent)}
-.elo-nav button small {background:var(--raised);padding:2px 7px;min-width:24px;border-radius:7px;text-align:center}
-.elo-nav button[aria-current] small {background:var(--surface)}
-.elo-nav button svg {flex:none}
 .elo-card:not(.with-menu) {transition:transform .16s,border-color .16s,box-shadow .16s}
 @media (hover:hover) {
-  .elo-grid:not(.rows) .elo-card:not(.with-menu):hover {transform:translateY(-2px);border-color:var(--field-line);box-shadow:0 7px 24px #07122112}
+  .elo-grid:not(.rows) .elo-card:not(.with-menu):hover {transform:translateY(-2px);border-color:var(--field-line);box-shadow:0 7px 24px #00000012}
 }
 @media (max-width:840px),(pointer:coarse) and (max-width:1024px) and (max-height:540px) {
-  .elo-sidebar.opened {width:min(324px,89vw);box-shadow:12px 0 44px #0002;animation:nv-drawer .2s cubic-bezier(.2,.75,.25,1)}
-  .elo-sidebar .elo-brandbox {min-height:62px;border-bottom:1px solid var(--line)}
-  .elo-sidebar .elo-profile {min-height:64px;margin-top:6px}
-  .elo-sidebar .elo-mobile {width:44px;height:44px;border-radius:12px;background:var(--raised)}
-  .elo-shade {animation:nv-fade .18s ease-out}
-  .elo-nav h2 {margin-block:12px 3px}
-  .elo-nav .elo-add-book {width:44px}
   .nv-entry textarea {font-size:16px}
   .nv-actions button {min-height:42px}
 }
-@keyframes nv-drawer {from{transform:translateX(-12px);opacity:.68}}
-@keyframes nv-fade {from{opacity:0}}
 @media(max-width:620px) {
   .nv-quick.welcome {padding:19px 12px 13px}
   .nv-intro {padding-inline:5px}
@@ -1327,7 +1092,7 @@ body {
   .nv-actions button {padding-inline:5px}
 }
 @media(prefers-reduced-motion:reduce) {
-  .elo-sidebar.opened,.elo-shade,.nv-entry textarea,.elo-fold svg,.elo-card:not(.with-menu) {animation:none;transition:none;transform:none!important}
+  .nv-entry textarea,.elo-card:not(.with-menu) {animation:none;transition:none;transform:none!important}
 }
 
 /* Ações, versões e edição em duas colunas */
@@ -1383,3 +1148,35 @@ body {
 .elo-grid[data-density=expanded] .elo-checks span {white-space:normal;overflow-wrap:anywhere}
 .elo-grid[data-density=expanded] .elo-checks {gap:10px}
 .elo-grid[data-density=expanded] .elo-tags:empty {padding:8px 0}
+
+/* Os controles dos cartões ficam acima da área clicável do título. */
+.elo-tags button,.nv-pin {position:relative;z-index:2;scroll-margin-top:calc(88px + env(safe-area-inset-top))}
+.elo-tags button {min-width:0;min-height:28px}
+.elo-card .elo-tags button:is(:hover,[aria-pressed=true]) {background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--field-line)}
+.elo-card .nv-pin {display:grid;place-items:center;order:1;width:32px;height:32px;color:var(--muted);border-radius:9px}
+.elo-card .nv-pin:is(:hover,[aria-pressed=true]),.elo-card .elo-more[aria-expanded=true] {color:var(--accent);background:var(--accent-soft)}
+.elo-card[data-pinned=true] {box-shadow:inset 0 2px var(--primary)}
+.elo-card footer {min-height:32px}
+.elo-card .elo-card-head button {border-radius:9px}
+.elo-filter>button {display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:36px;border-radius:11px}
+.elo-filter button[aria-pressed=true] {font-weight:680}
+.elo-filter button[aria-pressed=true] svg {stroke-width:2.2}
+.elo-grid[data-density=normal]:not(.rows) {align-items:stretch}
+.elo-grid[data-density=normal] .elo-tags:not(:empty) {padding-block:11px}
+.nv-capture .nv-entry>svg {color:var(--accent)}
+.nv-capture:focus-within .nv-entry>svg {transform:rotate(-9deg)}
+.nv-actions small {font-size:12px}
+.elo-app .elo-card .elo-card-head button.elo-star,.elo-app .elo-card .elo-more {min-width:32px;min-height:32px}
+@media(max-width:650px) {.elo-filter>button[aria-pressed] svg {display:none}}
+@media(pointer:coarse) {
+  .elo-tags button {min-height:36px}
+  .elo-card .nv-pin,.elo-app .elo-card .elo-card-head button.elo-star,.elo-app .elo-card .elo-more {min-width:42px;min-height:42px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .elo-app button:enabled:active:not(.elo-card-title,.elo-shade,.elo-more) {scale:.97}
+  .elo-app :is(.nv-pin,.elo-star)[aria-pressed=true] svg {animation:nv-mark .22s ease-out}
+  .nv-entry>svg {transition:transform .16s}
+  .elo-today button svg {transition:transform .16s}
+  .elo-today button:hover svg {transform:translateX(4px)}
+}
+@keyframes nv-mark {50%{transform:scale(1.22)}}

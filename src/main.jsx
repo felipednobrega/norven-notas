@@ -18,7 +18,7 @@ import Library from "./Library.jsx";
 import { Brand, useAppearance } from "./Appearance.jsx";
 import "./theme.css";
 import { parseNoteFile } from "./documents.js";
-import { isMobile, web, embedded, mobileStorage, nativeExport, api, requestLocal, post, patch } from "./localApi.js";
+import { isMobile, web, embedded, mobileStorage, nativeExport, api, requestLocal, post, patch, appVersion } from "./localApi.js";
 import { Btn, Modal, Message, paletteNames } from "./UiPrimitives.jsx";
 import { Editor } from "./Editor.jsx";
 import { Connect } from "./LegacyConnection.jsx";
@@ -495,7 +495,7 @@ function App() {
             <small role="status">{startupPhase}</small>
           </>
         )}
-        <small>Nórven 1.6.6 · Armazenamento neste aparelho</small>
+        <small>Nórven {appVersion} · Armazenamento neste aparelho</small>
       </div>
     );
   let title =
@@ -888,7 +888,7 @@ function App() {
               [
                 "02",
                 "Traga o que importa",
-                web ? "Exporte uma conversa do WhatsApp sem mídia e importe o arquivo .txt." : "Conecte seu WhatsApp por QR Code e marque os grupos que quer acompanhar. Conversas individuais não são importadas.",
+                "Exporte uma conversa do WhatsApp sem mídia. Em Arquivos e backup, escolha Importar nota ou conversa e selecione o arquivo .txt.",
               ],
               [
                 "03",
@@ -898,7 +898,7 @@ function App() {
               [
                 "04",
                 "Guarde, encontre, compartilhe",
-                "Busque por palavras e use seus cadernos. Exporte cada nota como texto ou PDF. Áudios e vídeos são reproduzidos no aplicativo; no PDF ficam identificados como anexos. Faça backups nas Configurações.",
+                "Toque numa etiqueta para filtrar as notas ou no alfinete para fixar uma nota no topo. No editor, grave um áudio e use Parar e anexar. O PDF identifica os anexos. Para guardar os arquivos originais, exporte um backup.",
               ],
             ].map(([n, t, p]) => (
               <div key={n}>

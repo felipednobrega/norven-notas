@@ -253,7 +253,7 @@ async function checkLibrary(page, origin) {
     document.activeElement?.classList.contains("editor-title"),
   );
   await page.keyboard.type(title);
-  await click('[aria-label="Petróleo"]');
+  await click('[aria-label="Médio"]');
   await fill(".editor-text", content);
   assert.equal(
     await page.$eval('select[aria-label="Caderno da nota"]', (el) => el.value),

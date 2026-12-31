@@ -6,7 +6,7 @@
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     document.querySelector('meta[name="theme-color"]').content =
-      theme === "light" ? "#f5f7fa" : "#08090b";
+      theme === "light" ? "#ffffff" : "#171716";
   };
   let initial = window.eloDesktop?.theme;
   if (!isTheme(initial)) {
@@ -15,12 +15,29 @@
     } catch {}
   }
   apply(isTheme(initial) ? initial : "dark");
+  // A cor de destaque independe do modo claro/escuro. Aplique antes do React.
+  const paletteKey = "norven.palette";
+  function applyPalette(value) {
+    document.documentElement.dataset.palette = value === "lilac" ? "lilac" : "yellow";
+    window.dispatchEvent(new Event("norven-palette-change"));
+  }
+  let palette = window.eloDesktop?.palette;
+  if (!palette) {
+    try { palette = localStorage.getItem(paletteKey); } catch {}
+  }
+  applyPalette(palette);
   const eventName = "norven-theme-change";
   function notify(value) {
     apply(value);
     window.dispatchEvent(new CustomEvent(eventName, { detail: value }));
   }
   window.norvenAppearance = {
+    async setPalette(value) {
+      if (!["yellow", "lilac"].includes(value)) return;
+      applyPalette(value);
+      if (window.eloDesktop?.setPalette) return window.eloDesktop.setPalette(value);
+      localStorage.setItem(paletteKey, value);
+    },
     async set(theme) {
       if (!isTheme(theme)) return;
       notify(theme);
@@ -35,6 +52,7 @@
     },
   };
   window.addEventListener("storage", (event) => {
+    if (!window.eloDesktop?.setPalette && event.key === paletteKey) applyPalette(event.newValue);
     if (!window.eloDesktop?.setTheme && event.key === key) {
       notify(event.newValue === "light" ? "light" : "dark");
     }

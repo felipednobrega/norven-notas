@@ -6,7 +6,7 @@
   max-width: 1190px;
   margin: 0 auto;
   --ag-switch: var(--accent-soft);
-  --ag-event: #5cdcc3;
+  --ag-event: var(--ink);
   --ag-warning: #ffcb84;
   --ag-warning-soft: #382918;
   --ag-danger: #ffa2ac;
@@ -14,7 +14,7 @@
 }
 :root[data-theme="light"] .agenda-page {
   --ag-switch: var(--surface);
-  --ag-event: #187268;
+  --ag-event: var(--ink);
   --ag-warning: #935112;
   --ag-warning-soft: #fff2df;
   --ag-danger: #ac3034;
@@ -177,10 +177,10 @@
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .agenda-layout .calendar-grid button.selected {
-  color: white;
+  color: var(--on-primary);
   background: var(--primary);
   font-weight: 700;
-  box-shadow: 0 3px 7px #175dc82b;
+  box-shadow: 0 3px 7px #0000002b;
 }
 .agenda-layout .calendar-grid button.selected:hover {
   background: var(--primary-hover);
@@ -202,10 +202,10 @@
   background: var(--ag-event);
 }
 .agenda-layout .calendar-grid .selected i {
-  background: white;
+  background: var(--on-primary);
 }
 .agenda-layout .calendar-grid .selected .event-dot {
-  background: #77f7d4;
+  background: var(--on-primary);
 }
 .agenda-layout .calendar-panel footer,
 .agenda-layout .calendar-panel footer :is(span, label) {
@@ -483,7 +483,7 @@
 }
 .agenda-item-actions button.agenda-complete:hover {
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
 }
 .agenda-next {
   margin-top: 22px;

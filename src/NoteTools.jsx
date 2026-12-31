@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from "react"
-import {History,Mic,Square,LockKeyhole} from "lucide-react"
+import {History,LockKeyhole} from "lucide-react"
 import {seal,unseal} from "./locked.js"
 
 export function LockedNote({note,Modal,api,book,refresh,close}){
@@ -64,53 +64,4 @@ export function Versions({id,api,restore,protectedNote=false}){
     </div>}
     {error&&<p role="alert">{error}</p>}
   </div>
-}
-
-export function Voice({onFile,toast,busy,setBusy}){
-  const [active,mark]=useState(false),[seconds,tick]=useState(0)
-  const current=useRef(),mounted=useRef(true)
-  useEffect(()=>()=>{mounted.current=false;current.current?.stream.getTracks().forEach(t=>t.stop())},[])
-  useEffect(()=>{
-    if(!active)return
-    const timer=setInterval(()=>tick(v=>v+1),1000)
-    return ()=>clearInterval(timer)
-  },[active])
-  async function record(){
-    if(active){if(current.current.state==="recording")current.current.stop();return}
-    if(busy)return
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast("Gravação indisponível. Use Anexar para incluir um áudio.")
-    setBusy(true)
-    let stream
-    try{
-      stream=await navigator.mediaDevices.getUserMedia({audio:true})
-      if(!mounted.current){stream.getTracks().forEach(t=>t.stop());return}
-      const recorder=current.current=new MediaRecorder(stream,{audioBitsPerSecond:64000})
-      const chunks=[]
-      let bytes=0,failed=false
-      recorder.ondataavailable=e=>{
-        if(e.data.size){chunks.push(e.data);bytes+=e.data.size}
-        if(bytes>=18*1024*1024&&recorder.state==="recording")recorder.stop()
-      }
-      recorder.onerror=()=>{failed=true}
-      recorder.onstop=async()=>{
-        stream.getTracks().forEach(t=>t.stop())
-        if(!mounted.current)return
-        mark(false)
-        const type=(recorder.mimeType||chunks[0]?.type||"audio/webm").split(";")[0]
-        const ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm"
-        try{
-          if(!bytes||failed)throw Error("Não foi possível concluir a gravação.")
-          await onFile(new File(chunks,"Voz-"+Date.now()+"."+ext,{type}))
-        }catch(e){toast(e.message)}
-        finally{setBusy(false)}
-      }
-      recorder.start(1000);tick(0);mark(true)
-    }catch{
-      stream?.getTracks().forEach(t=>t.stop())
-      setBusy(false);toast("Confira o acesso ao microfone nas permissões do aplicativo.")
-    }
-  }
-  return <button type="button" disabled={busy&&!active} onClick={record} className="nv-voice">
-    {active?<><Square size={15}/>Parar e anexar · {seconds}s</>:<><Mic size={16}/>Gravar áudio</>}
-  </button>
 }
