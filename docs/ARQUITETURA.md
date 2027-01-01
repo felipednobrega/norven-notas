@@ -36,7 +36,7 @@ Este documento descreve a árvore de trabalho local. Antes de atribuir um compor
 - O marcador local fica em norven_device no Windows e na chave norven_cloud de settings no celular. revision identifica a cópia confirmada, inFlight identifica um envio e dirty sinaliza trabalho local. base guarda os dados de comparação. Não colocar tokens de sessão em backups.
 - A fila consulta norven_backups por proprietário e tipo mobile, nome histórico da cópia JSON compartilhada. O arquivo desktop anterior é legado. O Storage privado mantém os blocos. Uma atualização com revisão anterior incorreta deve falhar e ser tentada novamente após nova leitura.
 - Atualizar força a leitura remota. A comparação automática local ocorre no início e em intervalos de até dois minutos durante as verificações em primeiro plano. A consulta de revisão ocorre a cada 15 segundos com o app visível. Sem conexão, o dispositivo guarda o trabalho local. O sistema operacional pode suspender tarefas em segundo plano.
-- Ao comparar versões, alterações em campos distintos podem coexistir. Conteúdo e tipo permanecem juntos. Para o mesmo campo vence a data mais recente, com desempate pela versão remota. Conflitos de texto passam pelo histórico. Há limite de dez versões visíveis. Não há seletor de conflitos para todos os campos.
+- Com uma base comum, shared.js combina campos independentes e informa divergências à fila. ConflictReview.jsx exibe os pares sem persistir outra cópia dos textos. Ao aplicar, uma nova leitura valida os resumos e a geração local. Conteúdo e tipo permanecem juntos. A agenda é comparada por compromisso, sem considerar o horário da última notificação. A hierarquia é revisada por caderno e a combinação que geraria um ciclo exige escolher uma estrutura completa. O histórico exibe até dez versões.
 - Rascunhos rápidos, preferências visuais e estado de sessão são locais. A comparação de conteúdo não revalida todos os bytes de mídia já presentes em disco. A cópia serializada tem limite de 45 MiB e cada anexo de 21 MiB para intercâmbio. Não apagar um arquivo pendente para liberar o envio.
 
 ## Como reproduzir e validar
@@ -45,3 +45,10 @@ Este documento descreve a árvore de trabalho local. Antes de atribuir um compor
 2. Com a configuração local do Supabase, executar `npm run build` e `node tests/cloud-ui.mjs`. O teste intercepta as chamadas externas com contas fictícias. Validar o botão, os avisos offline e o isolamento.
 3. Em dispositivos reais, criar uma nota descartável no celular. Atualizar primeiro nele e depois no notebook. Conferir as contagens de ativas, arquivadas e lixeira. Repetir no sentido inverso. Desconectar os dois, editar texto em um e marcar favorito no outro. Reconectar em ordem inversa e conferir texto, histórico e favorito.
 4. Se houver diferença, registrar apenas plataforma, versão, horário, contagens e estado da última confirmação. Não registrar texto, foto, tokens ou chaves. Verificar UUID, filtros e lixeira antes de restaurar. Exportar ambas as cópias antes de qualquer ação destrutiva.
+
+## Organização e captura · 1.6.8
+
+- Organize.jsx e Sidebar.jsx guardam as preferências em local_layout e local_positions no SQLite de cada espaço. As tabelas ficam fora das cópias portáteis. Para testar, altere a ordem, recarregue o app e troque de conta.
+- batchOperation em server/organize.js produz a operação parametrizada nos dois adaptadores. Eles verificam todos os IDs dentro da transação antes de atualizar.
+- Scan.jsx faz a digitalização e a revisão do texto. vite.config.js empacota worker, modelo de português e WebAssembly do Tesseract. Preview.jsx carrega PDF.js por demanda. Teste a versão sem conta com node tests/medium-ui.mjs.
+- QuickNoteWidget.java envia um intent explícito à atividade do Android. A captura abre somente depois do fluxo de acesso. O widget não exibe conteúdo do banco.

@@ -1,4 +1,4 @@
-import {portableColumns,syncInsert,keepVersion,extras,extraColumns,validParent,parents,history,edits} from '../../server/organize.js';
+import {taskTotals,placeCards,layoutRows,manualOrder,previewColumns,batchOperation,portableColumns,syncInsert,keepVersion,extras,extraColumns,validParent,parents,history,edits} from '../../server/organize.js';
 import {createReminderStore,reminderSchema,reminderColumns,validateReminder,mapReminder} from '../reminders/model.js';
 import {profileSchema,profileColumns,validateProfile,emptyProfile} from '../profile/model.js';
 import { Capacitor } from '@capacitor/core';
@@ -16,7 +16,7 @@ let whatsappStatus={status:'disconnected',qr:null,error:null,job:null};
 window.addEventListener('elo-whatsapp',event=>{whatsappStatus=event.detail;});
 const mediaUris = new Map();
 const mediaLookups = new Map();
-const SCHEMA_REVISION='elo-schema-v4';
+const SCHEMA_REVISION='elo-schema-v5';
 const now = () => Date.now();
 const uuid = () => crypto.randomUUID();
 const text = (v, max = 1000000) => typeof v === 'string' && v.length <= max;
@@ -156,8 +156,8 @@ export async function mobileApi(path, options = {}) {
     const u=new URL(path,'https://elo.local'),p=u.pathname,params=u.searchParams,method=(options.method||'GET').toUpperCase();
     let body={};if(options.body&&!(options.body instanceof FormData)){try{body=typeof options.body==='string'?JSON.parse(options.body):options.body;}catch{fail('Dados inválidos.');}}
     const result=await route(p,params,method,body,options.body);
-    if(!web && method!=='GET' && p!=='/cloud-state'&&!p.startsWith('/drafts/'))changed();return result;
-  }).then(result=>{if(web && options.method && options.method!=='GET' && path!=='/cloud-state'&&!path.startsWith('/drafts/'))changed();return result;});
+    if(!web && method!=='GET' && p!=='/layout'&&p!=='/cloud-state'&&!p.startsWith('/drafts/'))changed();return result;
+  }).then(result=>{if(web && options.method && options.method!=='GET' && path!=='/layout'&&path!=='/cloud-state'&&!path.startsWith('/drafts/'))changed();return result;});
 }
 async function route(p,params,method,b,raw) {
   if(p==='/local-content'){
@@ -165,6 +165,28 @@ async function route(p,params,method,b,raw) {
     for(const t of ['notes','messages','attachments','user_profile','reminders','local_drafts'])
       if(await one('SELECT 1 FROM '+t+' LIMIT 1'))return {exists:true}
     return {exists:false}
+  }
+  if(p==='/task-totals'&&method==='GET')return one(taskTotals)
+  if(p==='/layout'){
+    const current=JSON.parse((await one("SELECT value FROM local_layout WHERE id='ui'"))?.value||'{}')
+    if(method==='GET')return current
+    const rows=layoutRows(b)
+    await atomic(async()=>{
+      await run("INSERT OR REPLACE INTO local_layout VALUES('ui',?)",[JSON.stringify(b)])
+      if(JSON.stringify(current.order)!==JSON.stringify(rows)){
+        await run('DELETE FROM local_positions')
+        await run(placeCards,[JSON.stringify(rows)])
+      }
+    })
+    return {ok:true}
+  }
+  if(p==='/notes/batch'&&method==='POST'){
+    const op=batchOperation(b)
+    await atomic(async()=>{
+      if((await one('SELECT count(*) AS n FROM notes WHERE '+op.filter,op.ids)).n!==op.ids.length)fail('A seleção mudou. Atualize a lista.')
+      await run(op.sql,op.args)
+    })
+    return {ok:true}
   }
   if(p.startsWith('/drafts/')){
     const key=p.slice(8)
@@ -241,7 +263,8 @@ async function route(p,params,method,b,raw) {
   if(p==='/notes'&&method==='GET') {
     const view=params.get('view')||'all',where=['n.deleted='+(view==='trash'?1:0)],values=[];
     if(view!=='trash')where.push('n.archived='+(view==='archived'?1:0));if(view==='favorites')where.push('n.favorite=1');
-    if (view === 'tasks') where.push("n.kind='checklist'");
+    if(view==='pinned')where.push('EXISTS(SELECT 1 FROM pins WHERE note_id=n.id)');
+  if (view === 'tasks') where.push("n.kind='checklist'");
     if (view === 'attachments') where.push('EXISTS(SELECT 1 FROM attachments a WHERE a.note_id=n.id)');
     const kind = params.get('kind');
     if (['text','checklist','chat'].includes(kind)) {
@@ -253,8 +276,8 @@ async function route(p,params,method,b,raw) {
     const words=fold(params.get('q')).match(/[\p{L}\p{N}_]+/gu)?.slice(0,20)||[];
     for(const w of words){where.push('(n.search_text LIKE ? OR EXISTS(SELECT 1 FROM note_messages nm JOIN messages m ON m.id=nm.message_id WHERE nm.note_id=n.id AND m.search_text LIKE ?))');values.push('%'+w+'%','%'+w+'%');}
     const filter=where.join(' AND '),total=(await one('SELECT COUNT(*) AS n FROM notes n WHERE '+filter,values)).n;
-    const order=params.get('sort')==='title'?'n.title COLLATE NOCASE':'n.updated_at DESC';const offset=Math.max(0,Math.floor(Number(params.get('offset'))||0));
-    const notes=(await q('SELECT n.*,EXISTS(SELECT 1 FROM pins WHERE note_id=n.id) AS pinned,(SELECT COUNT(*) FROM note_messages nm WHERE nm.note_id=n.id) AS message_count,(SELECT COUNT(*) FROM attachments a WHERE a.note_id=n.id) AS attachment_count FROM notes n WHERE '+filter+' ORDER BY pinned DESC,'+order+',n.id LIMIT 60 OFFSET ?',[...values,offset])).map(mapNote);return{notes,total};
+    const order=view==='recent'?'n.updated_at DESC':params.get('sort')==='manual'?manualOrder:params.get('sort')==='title'?'n.title COLLATE NOCASE':'n.updated_at DESC';const offset=Math.max(0,Math.floor(Number(params.get('offset'))||0));
+    const notes=(await q('SELECT n.*,'+previewColumns+',EXISTS(SELECT 1 FROM pins WHERE note_id=n.id) AS pinned,(SELECT COUNT(*) FROM note_messages nm WHERE nm.note_id=n.id) AS message_count,(SELECT COUNT(*) FROM attachments a WHERE a.note_id=n.id) AS attachment_count,(SELECT MIN(r.due_at) FROM reminders r WHERE r.note_id=n.id AND r.deleted=0 AND r.completed=0) AS reminder_due FROM notes n WHERE '+filter+' ORDER BY '+(view==='recent'?'':'pinned DESC,')+order+',n.id LIMIT 60 OFFSET ?',[...values,offset])).map(mapNote);return{notes,total};
   }
   const nmatch=p.match(/^\/notes\/([^/]+)(?:\/(attachments|export))?$/);
   if(nmatch){const id=decodeURIComponent(nmatch[1]),sub=nmatch[2],n=await noteById(id);

@@ -4,4 +4,5 @@
     <string name="title_activity_main">@string/app_name</string>
     <string name="package_name">com.elo.notas</string>
     <string name="custom_url_scheme">com.elo.notas</string>
+    <string name="quick_note">Nota rápida</string>
 </resources>

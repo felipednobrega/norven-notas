@@ -1,4 +1,4 @@
-import {portableColumns,extras,extraColumns,validParent,parents,history,edits} from './organize.js';
+import {taskTotals,placeCards,layoutRows,manualOrder,previewColumns,batchOperation,portableColumns,extras,extraColumns,validParent,parents,history,edits} from './organize.js';
 import {installPortable} from './portable.js';
 import express from 'express';
 import multer from 'multer';
@@ -75,6 +75,28 @@ app.get('/api/events', (req,res) => {
 db.exec('CREATE TABLE IF NOT EXISTS norven_device (id INTEGER PRIMARY KEY, binding TEXT NOT NULL)');
 const binding=()=>JSON.parse(db.prepare('SELECT binding FROM norven_device WHERE id=1').get()?.binding||'{}');
 db.exec(extras);
+app.get('/api/task-totals',(req,res)=>res.json(db.prepare(taskTotals).get()))
+app.get('/api/layout',(req,res)=>res.json(JSON.parse(db.prepare("SELECT value FROM local_layout WHERE id='ui'").get()?.value||'{}')))
+app.post('/api/layout',(req,res)=>{
+  const rows=layoutRows(req.body)
+  transaction(db,()=>{
+    const current=JSON.parse(db.prepare("SELECT value FROM local_layout WHERE id='ui'").get()?.value||'{}')
+    if(JSON.stringify(current.order)!==JSON.stringify(rows)){
+      db.exec('DELETE FROM local_positions')
+      db.prepare(placeCards).run(JSON.stringify(rows))
+    }
+    db.prepare("INSERT OR REPLACE INTO local_layout VALUES('ui',?)").run(JSON.stringify({...req.body,order:rows}))
+  })
+  res.json({ok:true})
+})
+app.post('/api/notes/batch',(req,res)=>{
+  const op=batchOperation(req.body)
+  transaction(db,()=>{
+    if(db.prepare('SELECT count(*) AS n FROM notes WHERE '+op.filter).get(...op.ids).n!==op.ids.length)throw fail('A seleção mudou. Atualize a lista.')
+    db.prepare(op.sql).run(...op.args)
+  })
+  notify();res.json({ok:true})
+})
 app.get('/api/drafts/:id',(req,res)=>res.json(JSON.parse(db.prepare('SELECT body FROM local_drafts WHERE book_id=?').get(req.params.id)?.body||'{}')));
 app.post('/api/drafts/:id',(req,res)=>{
   if(req.body.text)db.prepare('INSERT OR REPLACE INTO local_drafts VALUES(?,?)').run(req.params.id,JSON.stringify(req.body))
@@ -142,6 +164,7 @@ app.get('/api/notes', (req,res) => {
   clauses.push(view === 'trash' ? 'n.deleted=1' : 'n.deleted=0');
   if (view !== 'trash') clauses.push(view === 'archived' ? 'n.archived=1' : 'n.archived=0');
   if (view === 'favorites') clauses.push('n.favorite=1');
+  if(view==='pinned')clauses.push('EXISTS(SELECT 1 FROM pins WHERE note_id=n.id)');
   if (view === 'tasks') clauses.push("n.kind='checklist'");
   if (view === 'attachments') clauses.push('EXISTS(SELECT 1 FROM attachments a WHERE a.note_id=n.id)');
   if (['text','checklist','chat'].includes(req.query.kind)) {
@@ -156,9 +179,9 @@ app.get('/api/notes', (req,res) => {
     params.push(query, query);
   }
   const offset = Math.max(0, Math.min(100000000,Math.floor(Number(req.query.offset) || 0)));
-  const order = req.query.sort === 'title' ? 'n.title COLLATE NOCASE' : 'n.updated_at DESC';
+  const order = view==='recent'?'n.updated_at DESC':req.query.sort==='manual'?manualOrder:req.query.sort === 'title' ? 'n.title COLLATE NOCASE' : 'n.updated_at DESC';
   const total = db.prepare(`SELECT COUNT(*) AS n FROM notes n WHERE ${clauses.join(' AND ')}`).get(...params).n;
-  const notes = db.prepare(`SELECT n.*,EXISTS(SELECT 1 FROM pins WHERE note_id=n.id) AS pinned,(SELECT COUNT(*) FROM note_messages nm WHERE nm.note_id=n.id) AS message_count,(SELECT COUNT(*) FROM attachments a WHERE a.note_id=n.id) AS attachment_count FROM notes n WHERE ${clauses.join(' AND ')} ORDER BY pinned DESC,${order},n.id LIMIT 60 OFFSET ?`).all(...params,offset).map(mapNote);
+  const notes = db.prepare(`SELECT n.*,${previewColumns},EXISTS(SELECT 1 FROM pins WHERE note_id=n.id) AS pinned,(SELECT COUNT(*) FROM note_messages nm WHERE nm.note_id=n.id) AS message_count,(SELECT COUNT(*) FROM attachments a WHERE a.note_id=n.id) AS attachment_count,(SELECT MIN(r.due_at) FROM reminders r WHERE r.note_id=n.id AND r.deleted=0 AND r.completed=0) AS reminder_due FROM notes n WHERE ${clauses.join(' AND ')} ORDER BY ${view==='recent'?'':'pinned DESC,'}${order},n.id LIMIT 60 OFFSET ?`).all(...params,offset).map(mapNote);
   res.json({notes,total});
 });
 app.post('/api/notes', (req,res) => {
@@ -304,7 +327,7 @@ app.get('/api/backup',async(req,res,next)=>{
   try{
     db.exec(`VACUUM INTO '${snapshot.replaceAll("'","''")}'`);
     const clean=new DatabaseSync(snapshot);
-    try{clean.exec('PRAGMA secure_delete=ON;DELETE FROM local_drafts;DELETE FROM norven_device;')}finally{clean.close()}
+    try{clean.exec('PRAGMA secure_delete=ON;DELETE FROM local_drafts;DELETE FROM local_positions;DELETE FROM local_layout;DELETE FROM norven_device;')}finally{clean.close()}
     const archive=archiver('zip',{zlib:{level:3}});
     res.attachment(`Norven-backup-${new Date().toISOString().slice(0,10)}.elo`);
     archive.on('error',error=>{if(!res.headersSent)next(error);else res.destroy(error);});
@@ -423,7 +446,7 @@ app.use((req,res,next)=>{
   active.router(req,res,next);
 });
 if(process.argv.includes('--production')){
-  app.use((req,res,next)=>{res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co; font-src 'self'; object-src 'none'; frame-ancestors 'none'");next();});
+  app.use((req,res,next)=>{res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co; font-src 'self'; object-src 'none'; frame-ancestors 'none'");next();});
   app.use(express.static(join(root,'dist')));app.get('/{*path}',(req,res)=>res.sendFile(join(root,'dist','index.html')));
 }else{
   const {createServer}=await import('vite');const vite=await createServer({root,server:{middlewareMode:true},appType:'spa'});app.use(vite.middlewares);

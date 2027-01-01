@@ -141,11 +141,20 @@ test('an existing database without a schema revision upgrades without losing not
  sql.prepare('DELETE FROM settings WHERE key=?').run('schema_revision');
  const upgraded=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// legacy database upgrade').toString('base64'));
  await upgraded.initMobileStorage();
- assert.equal(sql.prepare('SELECT value FROM settings WHERE key=?').get('schema_revision').value,'elo-schema-v4');
+ assert.equal(sql.prepare('SELECT value FROM settings WHERE key=?').get('schema_revision').value,'elo-schema-v5');
  assert.deepEqual(sql.prepare('SELECT * FROM notes ORDER BY id').all(),notes);
  assert.deepEqual(await upgraded.mobileApi('/profile'),profile);
  assert.equal((await upgraded.mobileApi('/storage')).integrity,'ok');
 });
+
+test('v4 para v5 cria índice de lembretes sem alterar as notas',async()=>{
+ const before=sql.prepare('SELECT * FROM notes ORDER BY id').all()
+ sql.exec("DROP INDEX IF EXISTS reminders_note_due; UPDATE settings SET value='elo-schema-v4' WHERE key='schema_revision';")
+ const upgraded=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// v4 -> v5').toString('base64'))
+ await upgraded.initMobileStorage()
+ assert.ok(sql.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='reminders_note_due'").get())
+ assert.deepEqual(sql.prepare('SELECT * FROM notes ORDER BY id').all(),before)
+})
 
 test('Android -> desktop -> Android: photo, concurrent offline edits, notes, removal and isolation',async t=>{
  const {openDatabase}=await import('../server/database.js')
@@ -208,3 +217,21 @@ test('startup with 10,000 attachments avoids scanning files and re-running schem
  const results=await Promise.all(Array.from({length:5},()=>fresh.mobileMediaUrl('startup-media-0')));assert.ok(results.every(url=>url==='native:media/startup-media-0'));assert.equal(fileStats,before+1);
  assert.equal(await fresh.mobileMediaUrl('startup-media-0'),'native:media/startup-media-0');assert.equal(fileStats,before+1);
 });
+
+test('layout local, ordenação, seleção atômica e tarefas no SQLite móvel',async()=>{
+ const make=title=>post('/notes',{title,notebook_id:'personal',kind:'text',content:'nota'})
+ const a=await make('Manual A'),b=await make('Manual B')
+ await post('/layout',{order:[a.id,b.id],hidden:['recent']})
+ assert.deepEqual((await api('/layout')).order,[a.id,b.id])
+ const rows=await api('/notes?sort=manual&q=Manual')
+ assert.equal(rows.notes[0].id,a.id)
+ await assert.rejects(post('/notes/batch',{ids:[a.id,'ausente'],action:'favorite'}))
+ assert.ok(!(await api('/notes/'+a.id)).favorite)
+ await post('/notes/batch',{ids:[a.id,b.id],action:'favorite'})
+ assert.ok((await api('/notes/'+b.id)).favorite)
+ const before=await api('/task-totals')
+ await post('/notes',{title:'Itens',notebook_id:'personal',kind:'checklist',content:JSON.stringify([{text:'Feito',done:true},{text:'Novo',done:false}])})
+ const after=await api('/task-totals')
+ assert.equal(after.total,before.total+2)
+ assert.equal(after.done,before.done+1)
+})

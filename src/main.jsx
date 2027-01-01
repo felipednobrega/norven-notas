@@ -375,7 +375,7 @@ function App() {
     setAvailableTags([]);
     setSelected([]);
   };
-  async function create(kind, quickText) {
+  async function create(kind, quickText, template) {
     try {
       const quick = typeof quickText === "string";
       const lines = quick ? quickText.trim().split("\n") : [""];
@@ -386,11 +386,11 @@ function App() {
           book ||
           state.notebooks.find((n) => n.id === "personal")?.id ||
           state.notebooks[0].id,
-        title: useTitle ? lines[0] : checklist && quick ? "Lista de tarefas" : "",
+        title: template?.title ?? (useTitle ? lines[0] : checklist && quick ? "Lista de tarefas" : ""),
         kind,
-        content: checklist
+        content: template?.content ?? (checklist
           ? JSON.stringify(lines.filter(line => !quick || line.trim()).map(text => ({text,done:false})))
-          : lines.slice(useTitle ? 1 : 0).join("\n"),
+          : lines.slice(useTitle ? 1 : 0).join("\n")),
         color: "white",
       });
       if (quick) toast(checklist ? "Lista salva" : "Nota salva");
@@ -503,6 +503,7 @@ function App() {
       {
         all: "Todas as notas",
         favorites: "Favoritas",
+        pinned: "Fixadas", recent: "Recentes",
         tasks: "Tarefas",
         attachments: "Anexos",
         archived: "Arquivadas",

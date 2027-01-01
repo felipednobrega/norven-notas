@@ -15,6 +15,8 @@ test('agenda HTTP: linked notes, calendar, actions, backups and reopen offline',
  await t.test('create event with note and steps; edit and filter actual calendar',async()=>{
   let r=await request('/notes',{notebook_id:'personal',title:'Pauta agenda',content:'Funciona offline'});assert.equal(r.status,201);note=r.value;
   r=await request('/reminders',{title:'Reunião offline',kind:'event',due_at:tomorrow,end_at:tomorrow+3600000,note_id:note.id,steps:[{text:'Levar pauta',done:false}],alarm:false});assert.equal(r.status,201);reminder=r.value;
+  const cards=await request('/notes')
+  assert.equal(cards.value.notes.find(n=>n.id===note.id).reminder_due,tomorrow)
   r=await request('/reminders/'+reminder.id,{title:'Reunião revisada',steps:[{text:'Levar pauta',done:true}]},'PATCH');assert.equal(r.status,200);assert.equal(r.value.steps[0].done,true);
   r=await request('/reminders?from='+(tomorrow-1)+'&to='+(tomorrow+7200000));assert.ok(r.value.reminders.some(x=>x.id===reminder.id));assert.ok(r.value.occurrences.some(x=>x.id===reminder.id&&x.occurrence_at===tomorrow));
   r=await request('/reminders?from='+(tomorrow+7200000)+'&to='+(tomorrow+86400000));assert.ok(!r.value.reminders.some(x=>x.id===reminder.id));

@@ -1180,3 +1180,19 @@ body {
   .elo-today button:hover svg {transform:translateX(4px)}
 }
 @keyframes nv-mark {50%{transform:scale(1.22)}}
+
+.elo-today{position:relative}
+.elo-today .nv-greeting-toggle{position:absolute;right:8px;top:8px;width:44px;height:44px;justify-content:center;border-radius:12px;background:#1119;color:#fff}
+.elo-today .nv-greeting-toggle:hover{background:#111c}
+.elo-today[data-compact=false] .nv-greeting-toggle svg{rotate:180deg}
+.elo-today[data-compact=true]{height:60px;padding-right:54px}
+.elo-today[data-compact=true] :is(div,h2){display:none}
+.elo-today[data-compact=true] button:not(.nv-greeting-toggle){min-height:44px;max-width:100%}
+.elo-today h2,.elo-today>div{max-width:calc(100% - 44px)}
+.elo-card .nv-note-due{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:12px;font-weight:600;color:var(--accent);min-height:34px}
+.elo-card .nv-note-due:hover{text-decoration:underline}
+@media(pointer:coarse),(max-width:840px){
+  .elo-app .elo-switch button,.elo-app .elo-filter>button,.elo-app .elo-tag-filter,.elo-card .nv-note-due{min-height:44px}
+  .elo-app .elo-switch button{min-width:42px}
+  .elo-app .elo-switch{height:auto}
+}

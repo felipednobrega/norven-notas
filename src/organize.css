@@ -1,0 +1,55 @@
+
+.nv-customize{margin:6px 0 14px;padding:4px 10px;font-size:13px;color:var(--muted)}
+.nv-customize summary,.nv-customize label,.nv-book-order,.nv-choose,.nv-move,.nv-batch{display:flex;align-items:center;gap:8px;min-height:42px}
+.nv-customize summary,.nv-customize label,.nv-choose{cursor:pointer}
+.nv-customize summary::before{content:"+"}
+.nv-customize[open] summary::before{content:"−"}
+.nv-book-order span{flex:1;overflow-wrap:anywhere}
+.elo-sidebar .nv-book-order button{padding:6px}
+.elo-sidebar button[data-book] span{white-space:normal;overflow-wrap:anywhere}
+.elo-sidebar button[data-book]{height:auto;padding-block:7px}
+.elo-sidebar .elo-brandbox .nv-hide-rail{order:1;padding:6px}
+.nv-show-rail,.elo-sidebar .elo-brandbox .nv-hide-rail{display:none}
+@media (min-width:841px) and (hover:hover),(min-width:1025px),(min-width:841px) and (min-height:541px){
+  .elo-sidebar[data-folded=true]:not(.opened){display:none}
+  .elo-sidebar[data-folded=true]+.workspace{margin-left:0}
+  .elo-sidebar .elo-brandbox .nv-hide-rail,.nv-show-rail{display:flex;align-items:center;justify-content:center;height:40px;min-width:38px}
+}
+.nv-batch,.nv-move,.nv-choose{font-size:13px;color:var(--accent);flex-wrap:wrap}
+.nv-batch{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:14px}
+.nv-batch button,.nv-batch select,.nv-move button,.nv-tools button,.nv-tools select{color:var(--copy);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:38px;max-width:100%}
+.nv-choose input,.nv-customize input{height:18px;width:18px}
+.nv-move{cursor:grab}
+.rows .nv-move,.rows .nv-choose{grid-column:1/-1}
+.nv-move button:disabled{opacity:.38}
+.elo-today .nv-summary-toggle{position:absolute;top:8px;right:58px;justify-content:center;width:44px;height:44px;border-radius:12px;background:#1119;color:white}
+.elo-today .nv-upcoming{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:90%}
+.elo-app .elo-today>div{max-width:calc(100% - 96px)}
+@media(pointer:coarse),(max-width:840px){
+ .elo-app .checklist button,.elo-app .elo-checks button,.nv-move button{min-width:42px;min-height:44px}
+ .elo-app .checklist input[type=checkbox],.elo-checks input[type=checkbox]{width:21px;height:21px;flex-shrink:0}
+ .elo-app .elo-filter{flex-wrap:wrap;height:auto;row-gap:6px}
+}
+
+.nv-tools,.nv-picker{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;font-size:13px}
+.nv-tools{padding-block:8px}
+.nv-tools button,.nv-picker label{display:inline-flex;align-items:center;gap:6px;overflow-wrap:anywhere;cursor:pointer;min-height:42px}
+.nv-tools button:is([aria-expanded=true],[aria-pressed=true]),.nv-tools button:hover{background:var(--accent-soft);color:var(--accent)}
+.nv-picker{padding:10px;flex-basis:100%;background:var(--field);border-radius:12px}
+.nv-picker label{color:var(--accent);position:relative;overflow:hidden;padding:6px}
+.nv-picker label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.nv-picker canvas{width:100%;object-fit:contain;max-height:36vh}
+.nv-picker input[type=search],.nv-picker textarea{width:100%;min-width:0;padding:9px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.nv-picker textarea{height:140px}
+.elo-card .nv-preview{display:flex;position:relative;overflow:hidden;justify-content:center;align-items:center;width:100%;height:116px;flex:none;background:var(--field);border-radius:10px;margin-bottom:8px;color:var(--copy)}
+.nv-preview :is(canvas,img,video){width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.nv-preview canvas{object-position:top}
+.nv-preview small{position:absolute;bottom:5px;right:6px;background:#111c;color:white;padding:3px 6px;border-radius:5px}
+.rows .elo-card .nv-preview{width:76px;height:58px}
+.elo-grid .elo-card .nv-choose input{accent-color:var(--primary)}
+
+.elo-card :is(.nv-choose,.nv-move,.nv-note-due,.nv-preview){position:relative;z-index:2}
+
+.nv-picker{scroll-margin-block:10px 120px}.nv-picker button{scroll-margin-bottom:120px}
+
+@media(pointer:coarse),(max-width:840px){.elo-app .elo-checks label{min-height:42px}.elo-app .checklist>div{min-height:44px}}

@@ -32,6 +32,9 @@ import {
   PenLine, Pin, LockKeyhole,
   ArrowUp,
 } from "lucide-react";
+import {useLayout,useOrganize} from './Organize.jsx'
+import {isLocked} from "./locked.js";
+import Preview from "./Preview.jsx";
 import Sidebar from "./Sidebar.jsx";
 import { ThemeToggle } from "./Appearance.jsx";
 import "./library.css";
@@ -51,6 +54,8 @@ const notebookColors = {
   slate: "var(--muted)",
 };
 const emptyViews = {
+  pinned:['Nenhuma nota fixada','Use o alfinete no cartão para fixar uma nota.'],
+  recent:['Nenhuma nota recente','Suas notas aparecem aqui por ordem de edição.'],
   trash: [
     "Lixeira vazia",
     "Quando você excluir uma nota, poderá restaurá-la aqui.",
@@ -78,8 +83,9 @@ const emptyViews = {
 };
 
 const bookColor = (b) => notebookColors[b?.color] || notebookColors.slate;
-function Today({ profile, nav, api, rev }) {
+function Today({ profile, nav, api, rev,layout,update,counts }) {
   const [reminders, setReminders] = useState(null);
+  const [collapsed,collapse]=useState(()=>window.matchMedia('(orientation:landscape) and (max-height:480px)').matches)
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 60000);
@@ -98,6 +104,13 @@ function Today({ profile, nav, api, rev }) {
       cancelled = true;
     };
   }, [api, rev]);
+  const [tasks,setTasks]=useState(null)
+  useEffect(()=>{
+    if(layout.summary!==2)return
+    let active=true
+    api('/task-totals').then(item=>{if(active)setTasks(item)}).catch(()=>{if(active)setTasks(null)})
+    return ()=>{active=false}
+  },[api,rev,layout.summary])
   const today = reminders?.filter(
     (r) =>
       !r.completed &&
@@ -110,12 +123,17 @@ function Today({ profile, nav, api, rev }) {
       !r.deleted &&
       r.due_at < new Date(now).setHours(0, 0, 0, 0),
   ).length;
+  const next=reminders?.filter(r=>r.kind==='event'&&!r.deleted&&!r.completed&&r.due_at>=now.getTime()).sort((a,b)=>a.due_at-b.due_at)[0]
   const hour = now.getHours();
   const name = profile.nickname || profile.name?.split(" ")[0];
   const greeting =
     hour < 5 || hour >= 18 ? "Boa noite" : hour < 12 ? "Bom dia" : "Boa tarde";
   return (
-    <section className="elo-today" aria-label="Resumo de hoje">
+    <section className="elo-today" data-compact={collapsed} aria-label="Resumo de hoje">
+      <button type="button" className="nv-greeting-toggle" aria-expanded={!collapsed}
+        aria-label={collapsed?'Expandir saudação':'Recolher saudação'} onClick={()=>collapse(!collapsed)}>
+        <ChevronDown size={17}/>
+      </button>
       <div>
         <CalendarDays size={16} />
         <time>
@@ -130,6 +148,9 @@ function Today({ profile, nav, api, rev }) {
         {greeting}
         {name ? ", " + name : ""}!
       </h2>
+      {!collapsed&&<button className="nv-summary-toggle" title="Alternar entre lembretes, compromisso e tarefas" aria-label="Alternar resumo" onClick={()=>update({summary:((layout.summary||0)+1)%3})}><Ellipsis size={18}/></button>}
+      {layout.summary===1?<button className="nv-upcoming" onClick={()=>nav("agenda")}>{next?new Date(next.due_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+' · '+next.title:'Sem próximos compromissos'}</button>:
+       layout.summary===2?<button onClick={()=>nav("tasks")}>{tasks?.total!=null?tasks.done+" de "+tasks.total+" tarefas concluídas":"Minhas tarefas"} <ArrowRight size={16}/></button>:
       <button onClick={() => nav("agenda")}>
         {late
           ? late + (late === 1 ? " lembrete atrasado" : " lembretes atrasados")
@@ -140,7 +161,7 @@ function Today({ profile, nav, api, rev }) {
                 (today === 1 ? " lembrete para hoje" : " lembretes para hoje")
               : "Abrir minha agenda"}
         <ArrowRight size={16} />
-      </button>
+      </button>}
     </section>
   );
 }
@@ -300,6 +321,7 @@ function Checklist({ note, modify, api, toast }) {
 }
 // Cartão compartilhado por lista e grade. Mutações seguem pelo callback modify.
 function NoteCard({
+  organize,
   note: n,
   tag, setTag,
   notebook,
@@ -342,9 +364,10 @@ function NoteCard({
     ? "Remover das favoritas"
     : "Adicionar às favoritas";
   return (
-    <article
+    <article {...organize.drop(n)}
       data-pinned={!!n.pinned} className={"elo-card tone-" + n.color + (active ? " with-menu" : "")}
     >
+      {organize.controls(n)}
       <div className="elo-card-head">
         <button
           className="elo-card-book"
@@ -410,6 +433,11 @@ function NoteCard({
             (n.message_count ? "Mensagens do WhatsApp" : "")}
         </p>
       )}
+      {n.preview_id&&n.preview_mime&&!isLocked(n)&&<Preview key={n.preview_id} id={n.preview_id} mime={n.preview_mime} open={open}/>}
+      {n.reminder_due!=null&&!n.deleted&&<button className="nv-note-due" onClick={()=>nav('agenda')}
+        aria-label={"Abrir agenda, lembrete em "+new Date(n.reminder_due).toLocaleString("pt-BR")}>
+        <CalendarDays size={14}/>{new Date(n.reminder_due).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+      </button>}
       <div className="elo-tags">
         {n.tags.slice(0, 3).map((t) => (
           <button key={t} aria-label={"Filtrar por #"+t} aria-pressed={tag===t}
@@ -479,9 +507,30 @@ export default function Library(props) {
     agenda,
     inbox,
   } = props;
+  const [layout,update]=useLayout(props)
+  const organize=useOrganize(props,layout,update)
   const [menu, setMenu] = useState("");
   const [drawer, setDrawer] = useState(false);
   const drafts=useRef(new Map());
+  // O widget apenas abre a captura. Não grava nada antes da confirmação.
+  useEffect(()=>{
+    if(!document.documentElement.classList.contains('native-mobile'))return
+    let active=true,subscription,timer
+    function capture(event){
+      if(!active||event?.url!=='com.elo.notas://capture/new')return
+      if(document.querySelector('.modal,.editor,.overlay')){toast('Conclua a edição para iniciar uma nota rápida.');return}
+      setDrawer(false);nav('all')
+      clearTimeout(timer)
+      timer=setTimeout(()=>{const input=document.querySelector('.nv-capture textarea');input?.scrollIntoView({block:'center'});input?.focus()},160)
+    }
+    import('@capacitor/app').then(async({App})=>{
+      if(!active)return
+      subscription=await App.addListener('appUrlOpen',capture)
+      if(!active){subscription.remove();return}
+      capture(await App.getLaunchUrl())
+    }).catch(()=>{})
+    return ()=>{active=false;clearTimeout(timer);subscription?.remove()}
+  },[])
   const destination=book || state.notebooks.find(b=>b.id==="personal")?.id || state.notebooks[0]?.id;
   const top = useRef(null);
   useEffect(() => {
@@ -536,7 +585,7 @@ export default function Library(props) {
     : emptyViews[view];
   return (
     <>
-      <Sidebar
+      <Sidebar {...{layout,update}}
         bookColor={bookColor}
         {...props}
         nav={navigate}
@@ -552,6 +601,7 @@ export default function Library(props) {
       />
       <section className="workspace" ref={top} inert={drawer || undefined}>
         <header className="elo-top">
+          {layout.collapsed&&<button className="nv-show-rail" aria-label="Expandir menu" onClick={()=>update({collapsed:false})}><Menu size={20}/></button>}
           <button
             className="elo-mobile elo-drawer-toggle"
             aria-label="Abrir menu"
@@ -626,13 +676,18 @@ export default function Library(props) {
                   <Upload />
                   Importar arquivo
                 </button>
+                {[
+                  ['Reunião','Participantes\n\nPauta\n\nDecisões\n\nPróximos passos'],
+                  ['Projeto','Objetivo\n\nPrazo\n\nEtapas\n\nRecursos'],
+                  ['Estudos','Tema\n\nResumo\n\nDúvidas\n\nReferências'],
+                ].map(([title,content])=><button key={title} onClick={()=>{dismiss();create('text',undefined,{title,content})}}><FileText/>Modelo · {title}</button>)}
               </div>
             )}
           </div>
         </header>
         <main className="elo-main">
           {view === "all" && !book && !filtered && (
-            <Today {...{ profile, api, rev }} nav={navigate} />
+            <Today {...{ profile, api, rev,layout,update,counts:props.counts }} nav={navigate} />
           )}
           {view !== "agenda" && (
             <div className="elo-heading">
@@ -649,21 +704,22 @@ export default function Library(props) {
               )}
               {isNotes && (
                 <div className="elo-tools">
-                  <label className="elo-order">
+                  {view!=="recent"&&<label className="elo-order">
                     <ArrowDownWideNarrow size={17} />
                     <span>
-                      {sort === "updated" ? "Mais recentes" : "Título A–Z"}
+                      {sort==="manual"?"Manual":sort === "updated" ? "Mais recentes" : "Título A–Z"}
                     </span>
                     <ChevronDown size={14} />
                     <select
                       aria-label="Ordenar notas"
                       value={sort}
-                      onChange={(e) => setSort(e.target.value)}
+                      onChange={(e) => {setSort(e.target.value);update({manual:e.target.value==="manual"})}}
                     >
                       <option value="updated">Mais recentes</option>
                       <option value="title">Título A–Z</option>
+                      <option value="manual">Manual</option>
                     </select>
-                  </label>
+                  </label>}
                   <div className="elo-switch">
                     <button
                       aria-label="Grade"
@@ -721,6 +777,7 @@ export default function Library(props) {
                     </select>
                   </label>
                 )}
+                {organize.trigger}
                 {tag && (
                   <button
                     aria-label="Limpar etiqueta"
@@ -730,12 +787,13 @@ export default function Library(props) {
                   </button>
                 )}
               </div>
+              {organize.toolbar}
               {view==="all" && !filtered && <QuickNote key={destination} drafts={drafts.current}
                 destination={destination} create={create} api={api} toast={toast} empty={!notes.length}
                 onImport={()=>showModal("import")}/>}
               <div data-density={props.appearance.density} className={"elo-grid" + (list ? " rows" : "")}>
                 {notes.map((note) => (
-                  <NoteCard
+                  <NoteCard organize={organize}
                     key={note.id}
                     {...{ note, tag, menu, setMenu, modify, setEditing, api, toast }}
                     setTag={filterByTag}

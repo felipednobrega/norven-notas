@@ -174,7 +174,23 @@ try{
  await visible('Dados recebidos')
  await visible('Recebida do celular')
  assert.equal(onComputer.length,1)
+ onComputer[0].content='Mudou aqui'
+ onPhone[0].content='Mudou lá'
+ await page.click(button)
+ await visible('Há edições simultâneas')
  await page.setViewport({width:1280,height:800})
+ await page.click('.nv-sync-status')
+ await page.waitForSelector('.nv-review')
+ for(const width of [320,768,1280]){
+   await page.setViewport({width,height:740})
+   assert.ok(await page.$eval('.prefs-body',el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ await page.click('.nv-review label:last-child')
+ await click('Aplicar e sincronizar')
+ await page.waitForSelector('.nv-review',{hidden:true})
+ assert.equal(onComputer[0].content,'Mudou lá')
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('.nv-settings',{hidden:true})
  restored=false
  onComputer=[]
  assert.equal(remote.revision,priorCheck)

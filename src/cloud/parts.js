@@ -23,7 +23,7 @@ export async function restore(blob,read){
   }
   return new Blob(out)
 }
-async function* split(blob,mobile){
+async function* split(blob,mobile,remember,known){
   if(mobile){
     // Separate stable groups of rows from media and volatile timestamps.
     const {tables,media,...meta}=JSON.parse(await blob.text())
@@ -38,6 +38,16 @@ async function* split(blob,mobile){
       const groupSize=name==='media'?1:name==='notes'?32:256
       for(let i=0;i<rows.length;i+=groupSize){
         if(prefix){yield new Blob([prefix]);prefix=''}
+        if(name==='media'){
+          // A vírgula faz parte do bloco. Só reutilize na mesma posição.
+          const prior=known?.[i]
+          if(prior){
+            if(prior.id!==rows[i].id||!prior.part)throw Error('integrity')
+            yield prior.part
+            continue
+          }
+          remember(rows[i].id)
+        }
         const batch=JSON.stringify(rows.slice(i,i+groupSize)).slice(1,-1)
         yield new Blob([i?',':'',batch])
       }
@@ -58,10 +68,17 @@ async function* split(blob,mobile){
     if(start<blob.size)yield blob.slice(start)
   }
 }
-export async function prepare(blob,previous,mobile,upload){
+export async function prepare(blob,previous,mobile,upload,known){
   const reusable=new Map((previous||[]).map(p=>[p.sha,p]))
-  const parts=[]
-  for await(const block of split(blob,mobile)){
+  const parts=[],media=[]
+  let mediaId
+  for await(const block of split(blob,mobile,id=>{mediaId=id},known)){
+    if(!(block instanceof Blob)){
+      if(reusable.get(block.sha)!==block)throw Error('integrity')
+      parts.push(block)
+      media.push(known[media.length])
+      continue
+    }
     const sha=await hash(block)
     let p=reusable.get(sha)
     if(!p){
@@ -69,9 +86,10 @@ export async function prepare(blob,previous,mobile,upload){
       await upload(p.id,block)
       reusable.set(sha,p)
     }
+    if(mediaId!=null){media.push({id:mediaId,part:p});mediaId=null}
     parts.push(p)
   }
   const result=new Blob([signature,JSON.stringify(parts)])
   await manifest(result)
-  return {result,parts}
+  return {result,parts,media}
 }

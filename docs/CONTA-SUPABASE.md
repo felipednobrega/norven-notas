@@ -17,7 +17,7 @@ Desde a versão 1.6.5 o identificador da conta do Supabase define a biblioteca. 
 
 Na versão publicada 1.6.5, o app consulta a revisão ao entrar, quando recupera a conexão, ao voltar ao primeiro plano e a cada 30 segundos enquanto estiver visível. Também há o botão “Sincronizar agora”. Depois de uma mudança local, aguarda 1,8 segundo e busca alterações remotas antes de enviar. A confirmação condicional da revisão impede a substituição de um envio concorrente. Se houver disputa, o aplicativo tenta novamente após consultar a revisão nova.
 
-O perfil combina mudanças por campo. Para mudanças simultâneas no mesmo campo vale a data da edição do perfil. Conteúdos divergentes de uma nota permanecem no histórico local. Mantenha o relógio automático nos aparelhos. O limite é de 45 MiB para a cópia serializada, incluindo a mídia em base64, com até 21 MiB por anexo para recuperação móvel. Atualize todos os aparelhos antes de editar em mais de um.
+O perfil combina mudanças por campo. A partir da 1.6.8, com uma base comum, alterações concorrentes no mesmo campo do perfil ou da nota aguardam revisão em Conta e backup. Enquanto houver conflitos, as novas edições ficam locais. Ao aplicar, o aparelho confere as versões novamente. Conteúdos divergentes de uma nota permanecem no histórico local. Mantenha o relógio automático nos aparelhos. O limite é de 45 MiB para a cópia serializada, incluindo a mídia em base64, com até 21 MiB por anexo para recuperação móvel. Atualize todos os aparelhos antes de editar em mais de um.
 
 Antes de desinstalar, faça backup manual, aguarde a data de confirmação e mantenha uma exportação externa. Uma cópia em andamento ou com erro não garante a recuperação das últimas alterações.
 

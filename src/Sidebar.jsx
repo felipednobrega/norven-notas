@@ -4,10 +4,15 @@ import { Notebook, Star, ListChecks, CalendarDays, Paperclip, MessageCircle,
   NotebookText } from "lucide-react";
 import { Avatar } from "./profile/ProfileSettings.jsx";
 import { Brand } from "./Appearance.jsx";
+import {SyncStatus} from "./cloud/Account.jsx";
+import {BookOrder} from './Organize.jsx'
+import {Pin,Clock3,PanelLeftClose} from 'lucide-react'
 import "./sidebar.css";
 
 const sections = [
   ["all", "Todas as notas", NotebookText],
+  ["pinned","Fixadas",Pin],
+  ["recent","Recentes",Clock3],
   ["favorites", "Favoritas", Star],
   ["tasks", "Tarefas", ListChecks],
   ["agenda", "Agenda", CalendarDays],
@@ -34,7 +39,7 @@ function bookTree(books){
 
 // Drawer e navegação. A biblioteca recebe os dados prontos de main.jsx.
 export default function Sidebar({
-  bookColor,
+  layout,update,bookColor,
   profile,
   settings,
   nav,
@@ -48,7 +53,10 @@ export default function Sidebar({
   drawer,
   setDrawer,
 }) {
-  const tree=React.useMemo(()=>bookTree(state.notebooks),[state.notebooks])
+  const tree=React.useMemo(()=>{
+    const rank=new Map(layout.books.map((id,i)=>[id,i]))
+    return bookTree([...state.notebooks].sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)))
+  },[state.notebooks,layout.books])
   const [expanded,expand] = useState(true);
   const touch = useRef(null);
   const panel = useRef(null);
@@ -103,7 +111,7 @@ export default function Sidebar({
             event.preventDefault();
             (event.shiftKey?last:first).focus();
           }
-        }} id="library-menu" aria-label="Menu principal"
+        }} data-folded={!!layout.collapsed} id="library-menu" aria-label="Menu principal"
         className={"elo-sidebar" + (drawer ? " opened" : "")}
         onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}
         onTouchCancel={()=>{touch.current=null}}
@@ -113,6 +121,7 @@ export default function Sidebar({
           if(drawer && from && from.clientX-to.clientX>72 && Math.abs(from.clientY-to.clientY)<40)setDrawer(false);
         }}>
         <div className="elo-brandbox">
+          <button className="nv-hide-rail" aria-label="Recolher menu" onClick={()=>update({collapsed:true})}><PanelLeftClose size={17}/></button>
           <Brand />
           <button
             className="elo-mobile"
@@ -139,8 +148,9 @@ export default function Sidebar({
           <Pencil size={15} aria-hidden="true" />
         </button>
         <nav aria-label="Biblioteca" className="elo-nav">
+          <SyncStatus open={()=>settings("account")}/>
           <h2>Biblioteca</h2>
-          {sections.map(link)}
+          {sections.filter(([id])=>!layout.hidden.includes(id)||id===view).map(link)}
           <h2>
             <button className="elo-fold" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
               Cadernos <ChevronDown size={15}/>
@@ -156,11 +166,10 @@ export default function Sidebar({
           </h2>
           {expanded && tree.map((b) => (
             <button
-              key={b.id} data-book={b.id}
+              title={b.name} key={b.id} data-book={b.id}
               aria-current={book === b.id ? "page" : undefined}
               onClick={() => nav("all", b.id)}
               style={b.depth?{paddingLeft:13+Math.min(4,b.depth)*13}:undefined}
-              title={b.name}
             >
               <Notebook
                 size={18}
@@ -179,6 +188,14 @@ export default function Sidebar({
             <HardDrive size={19} />
             Arquivos e backup
           </button>
+          <details className="nv-customize">
+            <summary>Personalizar menu</summary>
+            {sections.slice(1).map(([id,name])=><label key={id}>
+              <input type="checkbox" checked={!layout.hidden.includes(id)} onChange={e=>update({hidden:e.target.checked?layout.hidden.filter(k=>k!==id):[...layout.hidden,id]})}/>{name}
+            </label>)}
+            <h2>Ordem dos cadernos</h2>
+            <BookOrder tree={tree} update={update}/>
+          </details>
         </nav>
         <div className="nv-drawer-foot">
           <button data-action="settings" onClick={() => settings("general")}>

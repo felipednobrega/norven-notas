@@ -32,7 +32,7 @@ async function nativeExport(kind, id) {
 // diretamente para não criar um ciclo download -> alteração -> upload.
 async function api(p, o = {}) {
   const result=await requestLocal(p,o)
-  if(o.method && o.method!=='GET' && p!=='/cloud-state' && !p.startsWith('/drafts/') && !p.startsWith('/whatsapp/'))cloudChange()
+  if(o.method && o.method!=='GET' && p!=='/layout' && p!=='/cloud-state' && !p.startsWith('/drafts/') && !p.startsWith('/whatsapp/'))cloudChange()
   return result
 }
 async function requestLocal(p, o = {}) {

@@ -59,3 +59,21 @@ test('sem autorização ou com conflito não repete o envio em ciclo',async()=>{
    assert.equal(calls,1)
  }
 })
+
+test('revisão pendente suspende consultas automáticas e libera só na ação manual',async()=>{
+ let calls=0
+ const q=backupQueue(async({force})=>{
+   calls++
+   if(calls===1)throw Error('review')
+   assert.equal(force,true)
+ },()=>{},1)
+ try{
+   await q.check()
+   q.change()
+   await q.check()
+   await q.flush()
+   assert.equal(calls,1)
+   await q.check(true)
+   assert.equal(calls,2)
+ }finally{await q.stop()}
+})

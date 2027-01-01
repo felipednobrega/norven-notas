@@ -34,10 +34,21 @@ export function vault(client, owner, kind) {
       cache={id,parts:await manifest(blob)}
       return result
     },
-    async save(blob, previous, revision = crypto.randomUUID()) {
+    // IDs de mídia são imutáveis. Referências locais nunca são aceitas de um
+    // arquivo importado. Só valem para a revisão confirmada nesta instância.
+    hasMedia(revision){return revision===cache?.id&&!!cache?.media?.length},
+    mediaPlan(revision,tables){
+      if(!revision||cache?.id!==revision||!cache.media?.length)return
+      const ids=[...new Set([...(tables.attachments||[]).map(a=>a.id),
+        ...(tables.messages||[]).map(m=>m.media_path).filter(Boolean)])]
+      if(ids.length!==cache.media.length||ids.some((id,i)=>id!==cache.media[i].id))return
+      return {media:ids.map(id=>({id})),known:cache.media}
+    },
+    async save(blob, previous, revision = crypto.randomUUID(),known) {
+      if(known&&(!previous||cache?.id!==previous||known!==cache.media))throw Error('retry')
       if (!blob.size || blob.size > 45 * 1024 ** 2) throw Error('size')
       const fresh=[]
-      let parts=[],old=[]
+      let parts=[],old=[],media
       if(previous && bucket.download){
         old=(cache?.id===previous ? cache.parts : await manifest(await read(previous)))||[]
       }
@@ -45,7 +56,8 @@ export function vault(client, owner, kind) {
         if((kind==='mobile'&&blob.type==='application/json')||blob.size>512*1024){
           const packed=await prepare(blob,old,kind==='mobile',async(id,data)=>{
             await upload(id,data);fresh.push(id)
-          })
+          },known)
+          media=packed.media
           parts=packed.parts
           blob=packed.result
         }
@@ -68,7 +80,7 @@ export function vault(client, owner, kind) {
         await cleanup([revision,...fresh])
         throw Error('conflict')
       }
-      cache={id:revision,parts}
+      cache={id:revision,parts,media}
       if(previous){
         const keep=new Set(parts.map(p=>p.id))
         void cleanup([previous,...new Set(old.filter(p=>!keep.has(p.id)).map(p=>p.id))])
@@ -81,7 +93,7 @@ export function vault(client, owner, kind) {
 // dirty aqui significa trabalho da fila. O dirty persistido no banco representa
 // conteúdo local ainda não confirmado. Consultas também passam pela fila.
 export function backupQueue(save, notify, delay=12000, online=()=>true, retry=5000) {
-  let force=false
+  let force=false,reviewing=false
   let timer, running, disposed=false, dirty=false, failures=0, wake=false
   function schedule(ms) {
     clearTimeout(timer)
@@ -96,7 +108,7 @@ export function backupQueue(save, notify, delay=12000, online=()=>true, retry=50
   function flush() {
     if (disposed) return
     if (running) { wake=true; return running }
-    if (!dirty || !online()) return
+    if (!dirty || !online() || reviewing) return
     clearTimeout(timer)
     dirty=false
     wake=false
@@ -109,18 +121,21 @@ export function backupQueue(save, notify, delay=12000, online=()=>true, retry=50
       if (dirty) {force=force||verify;schedule(wake?0:delay)}
       else notify('saved',result)
     }).catch(error=>{
+      reviewing=error?.message==='review'&&!force
       force=force||verify
       dirty=true
       if (disposed) return
       notify('failed',error)
-      if (!['size','incomplete','conflict','reauth'].includes(error?.message) && error?.code!=='23505')
+      if (!['size','incomplete','conflict','reauth','review'].includes(error?.message) && error?.code!=='23505')
         schedule(wake?0:Math.min(300000,retry*2**Math.min(failures++,7)))
+      else if(error?.message==='review'&&!reviewing)schedule(0)
     }).finally(()=>{running=null})
     return running
   }
   // Uma conferência manual deve comparar os dados mesmo com revisões iguais.
   function check(manual=false){
     if(disposed||!online()||running&&!manual)return running
+    if(manual)reviewing=false
     force=force||manual
     dirty=true
     return flush()

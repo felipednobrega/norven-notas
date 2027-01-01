@@ -3,8 +3,12 @@ import {baseline,fingerprint,pull} from './shared.js'
 // Motor independente de React. Cada instância pertence a um único espaço.
 // read() sempre retorna o estado atual; uma edição pode chegar durante qualquer
 // await. persist() mescla campos sem descartar os avisos da fila.
-export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,persist,onMerge}){
-  let auditAt=0
+export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,persist,onMerge,onReview=()=>{}}){
+  let auditAt=0,waiting=false
+  const review={choices:new Map(),show(items){
+    waiting=true
+    onReview(items,choices=>{review.choices=new Map(choices)})
+  }}
   async function authorize(){
     const {data,error}=await auth.getSession()
     if(error&&error.status!==400&&error.status!==401)throw error
@@ -12,6 +16,7 @@ export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,pe
   }
 
   return async function synchronize({force=false}={}){
+    if(waiting&&!force)throw Error('review')
     await authorize()
     const head=await store.head()
     const state=read()
@@ -28,10 +33,11 @@ export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,pe
     }
     let received=false
     if(compare){
-      const result=await pull(store,head,owner,api,metadata,state.base)
+      const result=await pull(store,head,owner,api,metadata,state.base,review)
       await persist({base:result.base,revision:head.revision,date:head.saved_at,
         dirty:!!(read().dirty||result.dirty),inFlight:null,migrating:false})
       auditAt=Date.now()+120000
+      if(waiting){waiting=false;review.choices.clear();onReview([])}
       received=result.changed
       if(received)onMerge()
     }
@@ -42,7 +48,11 @@ export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,pe
     // A cópia só é enviada após o download da revisão atual. Se outro
     // aparelho publicar primeiro, a atualização condicional falha e a fila
     // repete a leitura antes de tentar novamente.
-    const local=await snapshot().catch(e=>{
+    // A verificação manual continua lendo a cópia completa. Nas edições
+    // comuns, evita ler, converter e enviar novamente todos os arquivos.
+    const meta=!force&&head&&store.hasMedia?.(head.revision)?await metadata():null
+    const plan=meta&&store.mediaPlan(head.revision,meta.tables)
+    const local=plan?{format:'elo-mobile',version:1,created_at:Date.now(),tables:meta.tables,media:plan.media}:await snapshot().catch(e=>{
       if(e.message==='size'||e.message?.includes('64 MB'))throw Error('size')
       throw e
     })
@@ -51,14 +61,14 @@ export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,pe
     if(attachments.some(x=>!files.has(x.id))||messages.some(x=>x.media_path&&!files.has(x.media_path))){
       throw Error('incomplete')
     }
-    if(local.media.some(m=>m.base64.length>28*1024**2))throw Error('size')
+    if(!plan&&local.media.some(m=>m.base64.length>28*1024**2))throw Error('size')
     const base=await baseline(local.tables)
     const blob=new Blob([JSON.stringify({...local,owner})],{type:'application/json'})
     await authorize()
     const inFlight=crypto.randomUUID()
     await persist({inFlight,dirty:true})
     let saved
-    try{saved=await store.save(blob,head?.revision,inFlight)}
+    try{saved=await store.save(blob,head?.revision,inFlight,plan?.known)}
     catch(e){
       if(e.message==='conflict'||e.code==='23505')throw Error('retry')
       throw e
@@ -76,6 +86,7 @@ export function createSyncEngine({auth,store,owner,api,metadata,snapshot,read,pe
 
 export function syncFailure(error){
   const reason={
+    review:'Há edições simultâneas. Abra Conta e backup para escolher o que manter.',
     size:'A cópia excede 45 MiB ou há um anexo acima de 21 MiB. Exporte uma cópia local.',
     incomplete:'Falta um arquivo neste aparelho. Use Sincronizar agora para tentar recuperá-lo.',
     missing:'A cópia da conta não foi encontrada. Seus dados locais foram preservados.',

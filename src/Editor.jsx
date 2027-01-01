@@ -1,5 +1,6 @@
 // Edição, histórico, anexos e exportação da nota aberta. Não acessa diretamente o Supabase.
 import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
+import Scan from "./Scan.jsx";
 import Voice from "./Voice.jsx";
 import { Versions } from "./NoteTools.jsx";
 import { isLocked } from "./locked.js";
@@ -403,6 +404,26 @@ function Editor({ initial, notebooks, close, refresh, toast, notes, switchTo }) 
             onChange={(e) => change({ content: e.target.value })}
           />
         )}
+        {n.kind==="text"&&!isLocked(n)&&<Scan key={n.id} note={n} {...{api,toast,busy,setBusy}}
+          append={value=>change({content:[latest.current.content,value].filter(Boolean).join("\n")})}
+          attach={async file=>{
+            await save()
+            const body=new FormData()
+            body.append("files",file)
+            await api("/notes/"+n.id+"/attachments",{method:"POST",body})
+            await load();refresh()
+          }}
+          follow={async id=>{
+            if(closing.current||busyRef.current)return
+            closing.current=true
+            try{
+              await save();await queue.current
+              const target=await api("/notes/"+encodeURIComponent(id))
+              if(JSON.stringify(latest.current)!==saved.current)return toast("Conclua a edição antes de trocar de nota.")
+              if(!target?.id||target.deleted)return toast("Nota indisponível ou na lixeira.")
+              switchTo(target)
+            }catch(e){toast(e.message)}finally{closing.current=false}
+          }}/>}
         <div className="attachments" ref={attachments}>
           {full.attachments?.map((a) => (
             <Media key={a.id} {...a} />

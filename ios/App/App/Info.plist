@@ -4,6 +4,10 @@
 <dict>
   <key>CFBundleURLTypes</key>
   <array><dict><key>CFBundleURLSchemes</key><array><string>com.elo.notas</string></array></dict></array>
+  <key>NSCameraUsageDescription</key>
+  <string>Fotografar documentos para digitalizar e anexar às suas notas.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Escolher imagens para o perfil, digitalizar documentos ou anexar arquivos às suas notas.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>Gravar um áudio quando você tocar em Gravar áudio na nota.</string>
   <key>CAPACITOR_DEBUG</key>

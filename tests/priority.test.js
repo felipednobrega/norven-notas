@@ -64,12 +64,35 @@ test('nuvem móvel mantém anexos, lê versões anteriores e recupera após nova
  files.set('ana/mobile/antigo',blob())
  head={revision:'antigo'}
  assert.deepEqual(JSON.parse(await (await session().download('antigo')).text()),payload)
- const a=await session().save(blob(),'antigo')
+ payload.tables.attachments=[{id:'a'}]
+ payload.tables.messages=[{media_path:'b'}]
+ payload.media.push({id:'b',base64:'CCCC'})
+ const live=session()
+ const a=await live.save(blob(),'antigo')
  sent.length=0
  payload.tables.notes[0].content='dois'
- const b=await session().save(blob(),a.revision)
+ assert.equal(live.mediaPlan('old',payload.tables),undefined)
+ assert.equal(live.mediaPlan(a.revision,{attachments:[{id:'other'}]}),undefined)
+ const plan=live.mediaPlan(a.revision,payload.tables)
+ const small=new Blob([JSON.stringify({...payload,media:plan.media})],{type:'application/json'})
+ assert.ok(small.size<1000)
+ const b=await live.save(small,a.revision,undefined,plan.known)
  assert.ok(sent.reduce((n,x)=>n+x,0)<5000)
  const restored=await session().download(b.revision)
  assert.deepEqual(JSON.parse(await restored.text()),payload)
  assert.ok(!files.has('ana/mobile/'+a.revision))
+})
+
+test('SQLite não regrava uma nota idêntica nem aciona índices sem mudanças',async()=>{
+ const {DatabaseSync}=await import('node:sqlite')
+ const {syncInsert}=await import('../server/organize.js')
+ const db=new DatabaseSync(':memory:')
+ try{
+  db.exec('CREATE TABLE notes(id TEXT PRIMARY KEY, title TEXT, updated_at INTEGER)')
+  const write=db.prepare(syncInsert('notes',['id','title','updated_at']))
+  assert.equal(write.run('a',null,8).changes,1)
+  assert.equal(write.run('a',null,8).changes,0)
+  assert.equal(write.run('a','Alterada',8).changes,1)
+  assert.equal(write.run('a','Antiga',7).changes,0)
+ }finally{db.close()}
 })

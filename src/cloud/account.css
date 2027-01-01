@@ -34,3 +34,17 @@
 .elo-top .nv-refresh+.elo-theme-toggle{margin-left:0}
 @media(max-width:1100px){.elo-top .nv-refresh span{display:none}.elo-top .nv-refresh{padding:0}}
 @media(max-width:460px){.elo-top .nv-refresh{border:0;background:transparent}.elo-top .elo-search input{min-width:0}}
+
+.nv-review{padding:14px;background:var(--field);border:1px solid var(--field-line);border-radius:14px;margin:12px 0}
+.nv-review fieldset{min-width:0;padding:0;border:none;margin:0}
+.nv-review legend{font-weight:650;overflow-wrap:anywhere}
+.nv-review label{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;padding:12px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.nv-review label[data-active=true]{border-color:var(--accent);background:var(--accent-soft)}
+.nv-review label input{width:18px;height:18px;align-self:center;margin:0}
+.nv-review label :is(small,span,img){grid-column:2}
+.nv-review small{color:var(--muted)}
+.nv-review img{object-fit:cover;border-radius:50%}
+.nv-version-text{white-space:pre-wrap;overflow:auto;max-height:24vh;overflow-wrap:anywhere;margin-top:5px;color:var(--copy)}
+.elo-sidebar .elo-nav button.nv-sync-status{font-size:12px;color:var(--copy);margin-top:5px;min-height:49px}
+.elo-sidebar .nv-sync-status[data-alert=true]{background:var(--accent-soft);color:var(--accent)}
+.elo-sidebar .elo-nav .nv-sync-status small{display:block;margin:2px 0 0;padding:0;font-size:11px;font-weight:450;color:var(--muted)}

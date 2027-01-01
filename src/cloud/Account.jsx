@@ -4,6 +4,7 @@ import {backupQueue,vault} from './backup.js'
 import {RefreshCw,Cloud,KeyRound,LogOut,WifiOff} from 'lucide-react'
 import {Login} from './Login.jsx'
 import {callback,clearSession,friendlyError,listenForLogin,loadPreference,remember,startGoogle,storage} from './session.js'
+import ConflictReview from './ConflictReview.jsx'
 import './account.css'
 
 const url=import.meta.env.VITE_SUPABASE_URL
@@ -41,12 +42,26 @@ export function SyncButton({toast,refresh}){
   </button>
 }
 
+export function SyncStatus({open}){
+  const a=useContext(Context)
+  if(!a)return null
+  const label=a.review?'Revisar alterações':!a.online?'Sem internet':a.renew?'Reconectar conta':
+    a.saving?'Sincronizando…':a.pending?'Envio pendente':a.date?'Sincronizado':'Conferindo conta'
+  const date=a.date&&new Date(a.date).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+  return <button type="button" className="nv-sync-status" data-alert={!!a.review||a.renew}
+    onClick={open} title={a.status}>
+    {a.online?<Cloud size={18}/>:<WifiOff size={18}/>}
+    <span>{label}{date&&<small>Última cópia · {date}</small>}</span>
+  </button>
+}
+
 export function AccountPanel(){
   const account=useContext(Context)
   if(!account)return <p>Backup na nuvem indisponível nesta versão. Exporte uma cópia em Arquivos antes de desinstalar.</p>
   return <section className="nv-account">
     <h3>Conta e backup</h3><p className="prefs-email">{account.online?<Cloud size={20}/>:<WifiOff size={20}/>}{account.email}</p>
     <p role="status">{account.online?account.status:'Sem internet. Suas notas ficam neste aparelho. Enviaremos as alterações quando a conexão voltar.'}</p>
+    {account.review&&<ConflictReview review={account.review} disabled={account.busy||!account.online||account.renew} verify={account.verify}/>}
     {account.receipt&&<p>{account.receipt}</p>}
     {account.renew && <button disabled={account.busy||!account.online} onClick={account.reconnect}>Entrar para retomar o backup</button>}
     {account.error && <p role="alert">{account.error}</p>}
@@ -60,6 +75,8 @@ export function AccountPanel(){
 export function Gate({children,api,embedded}){
   const [step,set]=useState('start'),[email,address]=useState(''),[keep,setKeep]=useState(true)
   const [busy,lock]=useState(false),[error,warn]=useState(''),[status,report]=useState(''),[date,stamp]=useState()
+  const [review,setReview]=useState(null)
+  const [pending,setPending]=useState(false)
   const [saving,working]=useState(false)
   const [receipt,setReceipt]=useState('')
   const [online,network]=useState(navigator.onLine),[renew,reauth]=useState(false)
@@ -186,6 +203,8 @@ export function Gate({children,api,embedded}){
     reauth(false)
     setReceipt('')
     stamp(state.date)
+    setPending(!!state.dirty)
+    setReview(null)
     report(state.date?'Backup automático ativo':'Preparando a primeira cópia…')
     const synchronize=createSyncEngine({
       auth:client.auth,store,owner:user.id,api,metadata,snapshot,
@@ -194,10 +213,13 @@ export function Gate({children,api,embedded}){
         state={...state,...patch}
         return write(state)
       },
+      onReview:(items,apply)=>{setReview(items.length?{items,apply}:null);setReceipt('')},
       onMerge:()=>window.dispatchEvent(new Event('norven-synced'))
     })
     queue=backupQueue(synchronize,(phase,result)=>{
       working(phase==='saving')
+      if(phase!=='saving')setPending(phase!=='saved')
+      if(phase==='pending'||phase==='failed')setReceipt('')
       if(phase==='failed')finishManual(result?.message==='reauth'?'Entre novamente para sincronizar.':syncFailure(result))
       if(result?.message==='reauth'){
         reauth(true)
@@ -285,7 +307,7 @@ export function Gate({children,api,embedded}){
       await enter(data.user)
     })
   }
-  if(step==='app')return <Context.Provider value={{email,status,date,online,renew,receipt,saving,verify,reconnect:()=>attempt(reconnect),busy:saving||busy,logout:()=>attempt(logout),password:()=>{warn('');set('password')},error}}>{children}</Context.Provider>
+  if(step==='app')return <Context.Provider value={{review,pending,email,status,date,online,renew,receipt,saving,verify,reconnect:()=>attempt(reconnect),busy:saving||busy,logout:()=>attempt(logout),password:()=>{warn('');set('password')},error}}>{children}</Context.Provider>
   async function submitOnce(form){
     if(submitting.current)return
     submitting.current=true

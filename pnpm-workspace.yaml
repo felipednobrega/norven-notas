@@ -4,3 +4,4 @@ allowBuilds:
   puppeteer: false
   electron-winstaller: false
   core-js: false
+  tesseract.js: false

@@ -2,13 +2,24 @@
 
 Este arquivo guarda a lista de melhorias pesquisadas e o andamento de cada etapa. Ao consultar o que falta, comece por validações pendentes e itens parciais, depois pelas prioridades média e baixa. As etapas futuras ainda não têm data de entrega.
 
-## Estado local após 1.6.5 · sem publicação
+## 1.6.8 · em desenvolvimento local
+
+- [x] Revisão em Conta e backup quando há uma base comum e edições concorrentes no mesmo campo de nota ou perfil, no nome do caderno ou em uma nota excluída de um lado e editada do outro. A fila aguarda a escolha. Alterações independentes continuam automáticas.
+- [x] O menu lateral indica pendências, falta de rede e a data da última cópia.
+- [x] SQLite evita atualizações idênticas. O índice de lembretes por nota é criado na revisão móvel v5. Cartões mostram a data do próximo lembrete pendente.
+- [x] Saudação recolhível, compacta ao abrir em celular deitado. Alvos de toque maiores para filtros, grade e lista.
+- [ ] Mídia parcialmente otimizada. O envio automático reutiliza blocos após uma gravação bem-sucedida na sessão e com a mesma sequência de arquivos. Reiniciar, baixar outra versão ou alterar anexos exige nova leitura.
+- [ ] Validar com dois aparelhos reais e a mesma conta. Permanecem os limites de 45 MiB por cópia e 21 MiB por anexo.
+
+- [x] Revisar conflitos de compromisso, lembrete, nome, cor e posição do caderno. Movimentos cruzados que formariam um ciclo pedem escolha da estrutura.
+
+## Histórico da 1.6.5 à 1.6.7
 
 - [x] Na 1.6.5, biblioteca e perfil compartilhados por UUID. Recuperação da foto e de notas do celular confirmada no notebook. O limite de 45 MiB permanece.
 - [x] Em desenvolvimento, ação Atualizar no cabeçalho, comparação do conteúdo por campo, contagens e verificação de alterações sem aviso da interface.
 - [x] Módulos separados para o editor, os controles, API local e sincronização. Ver [mapa do código e plano de testes](ARQUITETURA.md).
 - [ ] Testar o novo fluxo no Android físico e no Windows após autorização de atualização. Testar Google com o mesmo UUID do login por senha. O provedor está habilitado em teste.
-- [ ] Reduzir a leitura de anexos nos envios. Oferecer escolha de versões conflitantes e sinalizar pendências no drawer. A reformulação visual fica para outra etapa.
+- [x] Indicador e revisão de conflitos de notas entregues no código da 1.6.8. Ver limitações acima.
 
 ## Etapa 1 · Versão de teste 1.6.0
 
@@ -29,20 +40,21 @@ Este arquivo guarda a lista de melhorias pesquisadas e o andamento de cada etapa
 
 - [x] 1.6.1 · Acesso real por e-mail e recuperação no Supabase. Uma nota fictícia editada foi restaurada com histórico e fixação em outro SQLite vazio, com adaptador móvel simulado. Dados de teste removidos depois da validação.
 - [ ] Validar atualização sem desinstalar, permissões, microfone e restauração em um celular físico.
-- [ ] Sincronizar cada nota entre celular e computador, detectar conflitos por nota e oferecer recuperação de versões concorrentes. Evitar reler todos os arquivos para cada backup.
-- [ ] Indicador de sincronização e data da última confirmação no menu lateral. Hoje a confirmação fica em Conta e backup.
+- [x] Combinar alterações por campo e revisar divergências em notas.
+- [x] Indicador de sincronização e data da última confirmação no menu lateral.
 - [ ] Estudar desbloqueio biométrico e proteção para outros tipos de nota.
 
 ## Etapa 3 · Prioridade média
 
-- [ ] Compactar ou recolher a saudação no celular horizontal. Mostrar próximo compromisso e total de tarefas como opções.
-- [ ] Aumentar as áreas de toque de grade, lista, filtros e tarefas.
-- [ ] Evitar cortes de nomes no tablet. Recolher a barra lateral, reordenar cadernos e reduzir rolagem no celular.
-- [ ] Personalizar seções do menu. Oferecer acesso a fixadas e recentes.
-- [ ] Seleção múltipla e organização manual dos cartões.
-- [ ] Miniaturas de mídias e PDFs e indicação de lembrete no cartão.
-- [ ] Digitalizar documentos, reconhecer texto de imagens e oferecer modelos de notas.
-- [ ] Links entre notas e widget para captura na tela inicial.
+- [x] O botão de três pontos do resumo alterna entre lembretes, próximo compromisso e tarefas concluídas sobre o total de itens ativos.
+- [x] Controles de toque maiores nas listas de tarefas.
+- [x] Cadernos com quebra de linha e reordenação entre irmãos em Personalizar menu. Menu recolhível em telas grandes.
+- [x] Atalhos Fixadas e Recentes e personalização das seções neste aparelho.
+- [x] Seleção de até 500 notas para mover, arquivar ou mudar favoritos numa transação. Na visão Todas as notas sem filtros, escolha Manual para arrastar pela alça ou mover pelas setas. A ordem é local. Fixadas ficam juntas no topo.
+- [x] Miniatura do anexo visual mais recente (imagem, vídeo ou primeira página de PDF) carregada conforme o cartão aparece.
+- [x] Digitalizar imagens, girar, ajustar contraste, anexar e revisar texto reconhecido em português offline. Modelos de reunião, projeto e estudos.
+- [x] Links internos em notas de texto e widget de captura rápida para Android.
+- [ ] Testar widget no launcher e câmera em aparelho Android físico. Validar reprodução da prévia de vídeo nos aparelhos. Widget iOS ainda não implementado.
 
 ## Etapa 4 · Prioridade baixa
 

@@ -86,6 +86,13 @@ try {
     )
       await tap(".elo-theme-toggle");
     await scan("home");
+    const compact=width===844
+    assert.equal(await page.$eval('.elo-today',el=>el.dataset.compact),String(compact))
+    await tap('.nv-greeting-toggle')
+    await page.waitForSelector('.elo-today[data-compact="'+!compact+'"]')
+    await scan('toggle')
+    await tap('.nv-greeting-toggle')
+    await page.waitForSelector('.elo-today[data-compact="'+compact+'"]')
     if (width === 390) {
       await tap(".elo-theme-toggle");
       await scan("light");

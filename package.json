@@ -1,6 +1,6 @@
 {
   "name": "elo-notas",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "private": true,
   "type": "module",
   "engines": {
@@ -46,8 +46,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0",
+    "@tesseract.js-data/por": "1.0.0",
     "electron": "^45.8.1",
     "electron-builder": "^26.18.0",
+    "pdfjs-dist": "4.10.38",
+    "tesseract.js": "6.0.1",
     "vite": "^6.3.0"
   },
   "main": "desktop/main.cjs",
@@ -56,10 +59,17 @@
   "license": "MIT",
   "build": {
     "appId": "com.elo.notas",
-    "protocols": [{"name":"Nórven","schemes":["com.elo.notas"]}],
+    "protocols": [
+      {
+        "name": "Nórven",
+        "schemes": [
+          "com.elo.notas"
+        ]
+      }
+    ],
     "productName": "Nórven",
     "directories": {
-      "output": "release/1.6.7"
+      "output": "release/1.6.8"
     },
     "asar": false,
     "npmRebuild": false,

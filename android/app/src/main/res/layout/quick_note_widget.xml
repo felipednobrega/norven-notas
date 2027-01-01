@@ -1,0 +1,6 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quick_note_action" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:gravity="center"
+    android:text="@string/quick_note" android:textColor="#f1f0ec" android:textSize="15sp"
+    android:drawableStart="@android:drawable/ic_input_add" android:padding="12dp"
+    android:background="@drawable/quick_note_background" />
