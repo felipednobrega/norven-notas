@@ -137,15 +137,16 @@
   .elo-app button,.nv-settings button,.nv-login button,.elo-app .modal button {transition:none!important;transform:none!important}
 }
 
-.prefs-palette {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;margin-top:20px}
-.prefs-palette strong {font-size:15px;font-weight:650}
+.prefs-palette {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:10px;margin-top:20px}
+[data-palette-choice=blue] i {background:#1761ce;color:white}
+.prefs-palette strong {grid-column:1/-1;font-size:15px;font-weight:650}
 .prefs-palette button {display:flex;align-items:center;justify-content:center;gap:9px;background:var(--raised);padding:0 15px;border:1px solid var(--line);border-radius:12px;min-height:44px;color:var(--ink);font-size:14px;font-weight:600}
 .prefs-palette button:hover {border-color:var(--icon)}
 .prefs-palette button[aria-pressed=true] {border-color:var(--accent);background:var(--accent-soft)}
 .prefs-palette i {width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#ffda53;color:#221e26;box-shadow:inset 0 0 0 1px #0001}
 [data-palette-choice=lilac] i {background:#c6b6f5}
 @media(max-width:560px){
-  .prefs-palette {grid-template-columns:1fr 1fr;gap:10px}
+  .prefs-palette {gap:6px}
   .prefs-palette strong {grid-column:1/-1}
-  .prefs-palette button {padding:0 5px}
+  .prefs-palette button {padding:5px 1px;gap:4px;flex-direction:column;font-size:13px}
 }

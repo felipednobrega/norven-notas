@@ -93,9 +93,9 @@ async function attachmentImage(item, getMedia) {
 
 export async function notePdf(note, book, getMedia) {
   // O papel é branco mesmo no modo escuro. Use a cor de texto da paleta clara.
-  const lilac = document.documentElement.dataset.palette === "lilac";
-  const accent = lilac ? "#634c99" : "#795900";
-  const tint = lilac ? "#41385e" : "#423925";
+  const {palette} = document.documentElement.dataset;
+  const accent = palette === "blue" ? "#1555b2" : palette === "lilac" ? "#634c99" : "#795900";
+  const tint = palette === "blue" ? "#102d49" : palette === "lilac" ? "#41385e" : "#423925";
   const pdf = new jsPDF({
     unit: "mm",
     format: "a4",

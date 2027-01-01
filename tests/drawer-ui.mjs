@@ -69,7 +69,7 @@ try{
    }
    for(const mode of ['dark','light']){
      await tap('[data-theme-choice='+mode+']')
-     for(const palette of ['yellow','lilac']){
+     for(const palette of ['yellow','lilac','blue']){
        await tap('[data-palette-choice='+palette+']')
        await visible('[data-palette-choice='+palette+'][aria-pressed=true]')
        assert.equal(await page.evaluate(()=>document.documentElement.dataset.palette),palette)
@@ -96,7 +96,7 @@ try{
  }
  await page.reload()
  await visible('.elo-tags button')
- assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.dataset.palette]),['light','lilac'])
+ assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.dataset.palette]),['light','blue'])
  await tap('.elo-tags button')
  await visible('[aria-label="Limpar etiqueta"]')
  await tap('[aria-label="Limpar etiqueta"]')

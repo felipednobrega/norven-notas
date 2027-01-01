@@ -91,7 +91,7 @@ export function AppearanceSettings({theme,setTheme,density,setDensity,palette,se
       </div>
       <div className="prefs-palette" role="group" aria-label="Cor de destaque">
         <strong>Cor de destaque</strong>
-        {[["yellow","Amarelo"],["lilac","Lilás"]].map(([key,label])=>
+        {[["yellow","Amarelo"],["lilac","Lilás"],["blue","Azul"]].map(([key,label])=>
           <button type="button" key={key} data-palette-choice={key} aria-pressed={palette===key}
             onClick={()=>setPalette(key)}>
             <i aria-hidden="true">{palette===key&&<Check size={14} strokeWidth={3}/>}</i>

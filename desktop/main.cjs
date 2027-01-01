@@ -65,7 +65,7 @@ app.on('before-quit', event => {
 });
 app.whenReady().then(async () => {
   const savedPalette=await readFile(palettePath,'utf8').catch(()=>'yellow');
-  if(savedPalette==='lilac')palette=savedPalette;
+  if(['blue','lilac'].includes(savedPalette))palette=savedPalette;
   const savedDensity=await readFile(densityPath,'utf8').catch(()=>'normal');
   if(['compact','expanded'].includes(savedDensity))density=savedDensity;
   const savedTheme = await readFile(themePath, 'utf8').catch(error => {
@@ -159,7 +159,7 @@ ipcMain.on('get-palette',event=>{
 });
 ipcMain.handle('set-palette',(event,value)=>{
   if(event.sender!==mainWindow?.webContents || event.senderFrame!==event.sender.mainFrame ||
-    !['yellow','lilac'].includes(value))throw Error('Paleta inválida.');
+    !['yellow','lilac','blue'].includes(value))throw Error('Paleta inválida.');
   palette=value;
   paletteWrite=paletteWrite.catch(()=>{}).then(()=>writeFile(palettePath,value,'utf8'));
   return paletteWrite;

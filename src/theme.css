@@ -50,6 +50,22 @@
   --sky: 28 28 27;
 }
 /* A paleta é independente do fundo. Tons claros no botão pedem texto escuro. */
+:root[data-palette=blue] {
+  --primary:#1761ce;
+  --primary-hover:#094ba8;
+  --on-primary:#fff;
+  --accent:#1555b2;
+  --accent-soft:#e5efff;
+  --field-line:#b7d2f4;
+  --hero-tint:#102d49;
+}
+:root[data-palette=blue][data-theme=dark] {
+  --primary:#2469dc;
+  --primary-hover:#175dc8;
+  --accent:#82b8ff;
+  --accent-soft:#172b45;
+  --field-line:#294d7a;
+}
 :root[data-palette=lilac] {
   --primary:#c6b6f5;
   --primary-hover:#b7a2ee;

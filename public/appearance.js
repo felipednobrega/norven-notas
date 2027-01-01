@@ -18,7 +18,7 @@
   // A cor de destaque independe do modo claro/escuro. Aplique antes do React.
   const paletteKey = "norven.palette";
   function applyPalette(value) {
-    document.documentElement.dataset.palette = value === "lilac" ? "lilac" : "yellow";
+    document.documentElement.dataset.palette = ["blue", "lilac"].includes(value) ? value : "yellow";
     window.dispatchEvent(new Event("norven-palette-change"));
   }
   let palette = window.eloDesktop?.palette;
@@ -33,7 +33,7 @@
   }
   window.norvenAppearance = {
     async setPalette(value) {
-      if (!["yellow", "lilac"].includes(value)) return;
+      if (!["yellow", "lilac", "blue"].includes(value)) return;
       applyPalette(value);
       if (window.eloDesktop?.setPalette) return window.eloDesktop.setPalette(value);
       localStorage.setItem(paletteKey, value);
